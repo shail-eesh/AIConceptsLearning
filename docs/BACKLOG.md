@@ -2,7 +2,7 @@
 
 Phases per master spec §5. Each phase ends **deployed and demo-able**; ADRs written during the phase.
 
-## Phase 1 — Foundation: F1 + F2 + observability skeleton  ◄ CURRENT
+## Phase 1 — Foundation: F1 + F2 + observability skeleton  ✅ COMPLETE
 ### Week A — Project skeleton & portfolio core (F1)
 - [ ] Repo bootstrap: uv, ruff, mypy, pytest, pre-commit, hexagonal folder layout, Docker Compose (Postgres, Redis)
 - [ ] Domain models: Holding, Watchlist, Quote, PnL (pure, typed, unit-tested)
@@ -23,7 +23,7 @@ Phases per master spec §5. Each phase ends **deployed and demo-able**; ADRs wri
 - [ ] Deploy Phase 1 to AWS (App Runner + RDS); demo script; LinkedIn post #1–2
 - [ ] Write/finalize ADR-001 in-repo, update CLAUDE.md status
 
-## Phase 2 — Retrieval: F3 (KB + contextual RAG)
+## Phase 2 — Retrieval: F3 (KB + contextual RAG)  ◄ CURRENT
 - [ ] Kafka (Redpanda) + schema registry in Compose; `documents.*` topics
 - [ ] Ingestion pipeline: PDF parse → fact extraction → Tier-2 KB upsert
 - [ ] Contextual chunking (ADR-007, prompt-cached) → embeddings → pgvector HNSW

@@ -36,6 +36,7 @@ dependencies = [
     "opentelemetry-instrumentation-sqlalchemy>=0.48b0",  # auto-span DB queries
     "opentelemetry-exporter-otlp-proto-http>=1.27",  # export spans to a collector
     "pyjwt>=2.9",              # sign/verify JWTs for the OIDC-shaped demo auth
+    "pgvector>=0.3",           # SQLAlchemy Vector type for pgvector columns (Tier-3 RAG)
 ]
 
 [project.optional-dependencies]
@@ -104,7 +105,7 @@ packages = ["portfoliopilot"]
 # yfinance ships no type stubs / py.typed marker. Narrowly allow untyped imports for it
 # only — the adapter wrapping it stays fully typed, so the untyped surface is one module.
 [[tool.mypy.overrides]]
-module = ["yfinance.*"]
+module = ["yfinance.*", "pgvector.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------
