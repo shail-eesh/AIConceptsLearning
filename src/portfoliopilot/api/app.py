@@ -16,6 +16,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from portfoliopilot.adapters.db.engine import create_engine, create_session_factory
+from portfoliopilot.adapters.observability.tracing import (
+    instrument_fastapi,
+    instrument_sqlalchemy,
+)
 from portfoliopilot.api.routers import chat, pnl, portfolio, watchlist
 
 
@@ -29,6 +33,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = create_engine()
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
+    # Auto-span every SQL statement (needs the engine, so wired here in the lifespan).
+    instrument_sqlalchemy(engine)
     try:
         yield
     finally:
@@ -52,6 +58,9 @@ def create_app() -> FastAPI:
     app.include_router(portfolio.router)
     app.include_router(watchlist.router)
     app.include_router(pnl.router)
+
+    # Auto-span every HTTP request (ADR-005). Safe no-op export when no collector is set.
+    instrument_fastapi(app)
     return app
 
 

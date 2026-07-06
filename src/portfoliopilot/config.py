@@ -57,6 +57,16 @@ class Settings(BaseSettings):
 
     app_env: str = Field(default="local")
 
+    # Observability (ADR-005). If the OTLP endpoint is set, spans are exported to a
+    # collector (e.g. Grafana Tempo/Jaeger); otherwise tracing is a no-op exporter so the
+    # app runs identically with or without a collector. Langfuse keys enable LLM-native
+    # telemetry (generations with cost/prompt version) — documented drop-in, off by default.
+    otel_exporter_otlp_endpoint: str = Field(default="")
+    otel_service_name: str = Field(default="portfoliopilot")
+    langfuse_public_key: str = Field(default="")
+    langfuse_secret_key: str = Field(default="")
+    langfuse_host: str = Field(default="https://cloud.langfuse.com")
+
     # Offline demo mode: use the deterministic FakeQuoteProvider instead of yfinance, so
     # P&L and chat work with no network (yfinance is free but flaky/rate-limited). Set
     # USE_FAKE_QUOTES=true in .env for a reliable local/demo run.

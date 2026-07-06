@@ -41,8 +41,8 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [Prompt versioning (`/prompts`)](prompt-versioning-caching.md) | ✅ | `prompts/`, `agents/prompts.py` | 006 |
 | [Prompt caching (Gemini implicit / Anthropic explicit)](prompt-versioning-caching.md) | ✅ | `prompts/`, `adapters/llm/` | 003, 007 |
 | [Streaming chat UI (EventSource)](sse-chat-ui.md) | ✅ | `api/templates/chat.html` | 003 |
-| OpenTelemetry tracing | ⬜ | `adapters/observability/` | 005 |
-| Langfuse LLM telemetry | ⬜ | `adapters/observability/` | 005 |
+| [OpenTelemetry tracing](observability-otel.md) | ✅ | `adapters/observability/` | 005 |
+| [Langfuse LLM telemetry (documented hook)](observability-otel.md) | ✅ | `adapters/observability/llm_tracing.py` | 005 |
 | Golden-set evals + eval-gated CI | ⬜ | `evals/`, `.github/workflows/ci.yml` | 006 |
 | OIDC / JWT auth (demo stub) | ⬜ | `api/auth.py` | 004 |
 | Rate limiting & cost-DoS defense | ⬜ | `api/middleware/` | 004 |

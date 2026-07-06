@@ -26,6 +26,7 @@ from portfoliopilot.adapters.db.repository import (
 from portfoliopilot.adapters.inmemory import InMemorySessionStore
 from portfoliopilot.adapters.llm.litellm_provider import LiteLLMProvider
 from portfoliopilot.adapters.llm.logging import LoggingLLMProvider
+from portfoliopilot.adapters.observability.llm_tracing import TracingLLMProvider
 from portfoliopilot.adapters.quotes.fake import FakeQuoteProvider
 from portfoliopilot.adapters.quotes.yfinance_provider import YFinanceQuoteProvider
 from portfoliopilot.agents.chat.engine import ChatEngine
@@ -119,8 +120,12 @@ def get_prompt_library() -> PromptLibrary:
 
 
 def get_llm_provider() -> LLMProvider:
-    """The real LLM stack: LiteLLM wrapped in the cost-logging decorator."""
-    return LoggingLLMProvider(LiteLLMProvider())
+    """The real LLM stack: LiteLLM wrapped in tracing + cost-logging decorators.
+
+    Decorator order (outermost first): logging -> tracing -> LiteLLM. So every call gets a
+    cost log line AND an OTel span, with no change to any call site.
+    """
+    return LoggingLLMProvider(TracingLLMProvider(LiteLLMProvider()))
 
 
 def get_tool_context(

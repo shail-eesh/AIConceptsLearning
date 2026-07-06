@@ -45,5 +45,17 @@ services:
       timeout: 5s
       retries: 5
 
+  # --- Observability stack (opt-in). Start with:  docker compose --profile obs up -d ---
+  # Set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 to ship traces here (ADR-005).
+  jaeger:
+    # All-in-one Jaeger: receives OTLP spans and serves a trace-search UI on :16686.
+    image: jaegertracing/all-in-one:1.62
+    profiles: ["obs"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"  # Jaeger UI
+      - "4318:4318"    # OTLP HTTP receiver (our exporter target)
+
 volumes:
   pgdata:
