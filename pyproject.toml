@@ -37,6 +37,7 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http>=1.27",  # export spans to a collector
     "pyjwt>=2.9",              # sign/verify JWTs for the OIDC-shaped demo auth
     "pgvector>=0.3",           # SQLAlchemy Vector type for pgvector columns (Tier-3 RAG)
+    "pypdf>=5.0",              # PDF text extraction for the ingestion pipeline
 ]
 
 [project.optional-dependencies]
