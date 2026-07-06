@@ -38,7 +38,7 @@ Phases per master spec §5. Each phase ends **deployed and demo-able**; ADRs wri
 - [ ] .NET 8 + Semantic Kernel corporate-actions watcher; cross-language OTel
 - [ ] Deploy; publish MCP servers; posts
 
-## Phase 4 — Orchestration + hardening: F6 + F8
+## Phase 4 — Orchestration + hardening: F6 + F8  ✅ COMPLETE
 - [ ] Router (small model) across Tier 1/2/3/MCP/agent-state; reasoning-trace panel
 - [ ] True agentic loop: multi-step research query (full ADR-008 machinery)
 - [ ] Guardrails (advice refusal, injection defenses); semantic cache; latency budget vs SLOs

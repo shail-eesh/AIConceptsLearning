@@ -90,11 +90,11 @@ class ResearchAgent:
             convo.append(assistant)
 
             # Signature for stall detection: the tool+args being requested (or "final").
-            signature = (
-                f"{assistant.tool_calls[0].name}:{json.dumps(assistant.tool_calls[0].arguments, sort_keys=True)}"
-                if assistant.tool_calls
-                else "final"
-            )
+            if assistant.tool_calls:
+                first = assistant.tool_calls[0]
+                signature = f"{first.name}:{json.dumps(first.arguments, sort_keys=True)}"
+            else:
+                signature = "final"
             tracker.record_step(cost_usd=response.usage.cost_usd, signature=signature)
 
             if not assistant.tool_calls:

@@ -24,6 +24,7 @@
     .tool { align-self:flex-start; font-size:12px; color:var(--muted); font-family:monospace;
             background:#0b1220; border:1px solid #243244; padding:4px 8px; border-radius:8px; }
     .tool.err { color:#fca5a5; border-color:#7f1d1d; }
+    .trace { align-self:flex-start; font-size:11px; color:#64748b; font-family:monospace; }
     form { position:sticky; bottom:0; max-width:760px; margin:0 auto; display:flex; gap:8px;
            padding:12px 18px; background:var(--bg); }
     input { flex:1; padding:10px 12px; border-radius:10px; border:1px solid #334155;
@@ -74,15 +75,21 @@
       // EventSource = SSE client. One-way stream of reasoning events, then the answer.
       const url = `/chat/stream?session=${encodeURIComponent(sid)}&message=${encodeURIComponent(msg)}`;
       const es = new EventSource(url);
+      let meta = {}, nTools = 0;  // reasoning-trace state for this turn
 
+      es.addEventListener("meta", (e) => { meta = JSON.parse(e.data); });
       es.addEventListener("tool", (e) => {
         const d = JSON.parse(e.data);
+        nTools++;
         const chip = bubble("tool", `🔧 ${d.name}(${JSON.stringify(d.arguments)})${d.error ? " ⚠ " + d.error : ""}`);
         if (d.error) chip.classList.add("err");
       });
       es.addEventListener("final", (e) => {
         const d = JSON.parse(e.data);
         bubble("bot", d.text || "(no answer)");
+        // Reasoning-trace footer: model, prompt version, tools used, cost, stop reason.
+        const cost = d.cost_usd ? `$${Number(d.cost_usd).toFixed(4)}` : "$0";
+        bubble("trace", `↳ ${meta.model || "?"} · ${meta.prompt || "?"} · ${nTools} tool(s) · ${cost} · ${d.stopped_reason || "completed"}`);
       });
       es.addEventListener("done", () => es.close());
       es.onerror = () => es.close();

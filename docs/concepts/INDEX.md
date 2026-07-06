@@ -83,14 +83,14 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 
 | Concept | Status | Code entry point | ADR |
 |---|---|---|---|
-| Router agent (intent → cheapest capable path) | ⬜ | `agents/orchestrator/router.py` | 002 |
-| Reasoning-trace panel (explainability UX) | ⬜ | `api/templates/trace.html` | 005 |
-| The one true agentic loop (multi-step research) | ⬜ | `agents/research/loop.py` | 008 |
-| Context-window management (compaction) | ⬜ | `agents/runtime/context.py` | 008 |
-| Advice-refusal & injection guardrails | ⬜ | `domain/guardrails/` | 004 |
-| Semantic cache (epoch-keyed, TTL by data class) | ⬜ | `adapters/cache/semantic.py` | 003 |
-| Latency engineering & SLOs | ⬜ | `adapters/observability/slo.py` | 003, 005 |
-| Trajectory evals & chaos drills | ⬜ | `evals/trajectory/` | 008 |
+| [Router agent (intent → cheapest capable path)](router-orchestrator.md) | ✅ | `agents/orchestrator/router.py` | 002 |
+| [Reasoning-trace panel (explainability UX)](sse-chat-ui.md) | ✅ | `api/templates/chat.html` | 005 |
+| [The one true agentic loop (multi-step research)](router-orchestrator.md) | ✅ | `agents/orchestrator/research.py` | 008 |
+| [Context-window management (compaction)](agent-runtime-adr008.md) | ✅ | `agents/orchestrator/research.py` | 008 |
+| [Advice-refusal & injection guardrails](guardrails-semantic-cache.md) | ✅ | `domain/guardrails.py` | 004 |
+| [Semantic cache (epoch-keyed, TTL by data class)](guardrails-semantic-cache.md) | ✅ | `adapters/cache/semantic.py` | 003 |
+| [Latency engineering & SLOs](guardrails-semantic-cache.md) | ✅ | `adapters/observability/slo.py` | 003, 005 |
+| [Trajectory evals & chaos drills](agent-runtime-adr008.md) | ✅ | `tests/agents/test_research_agent.py` | 008 |
 
 ## Phase 5 — Polish (F7 voice + F10 hosting/IaC)
 
