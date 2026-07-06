@@ -37,4 +37,8 @@ The builder must understand and be able to defend every line in interviews. Ther
 - Cost consciousness: small model (Haiku-class) for routing/classification/contextualization; large model only for synthesis. Log cost per call.
 
 ## Current status
-Phase 1 (F1 portfolio core + F2 chat with tool calling + observability skeleton). See `docs/BACKLOG.md`. Nothing implemented yet — starting from empty repo.
+**Phase 1 complete** (F1 portfolio core + F2 chat with tool calling + observability/evals/auth skeletons). Next: Phase 2 (contextual RAG). See `docs/BACKLOG.md`.
+
+Implemented: hexagonal layout; pure domain models (Decimal money) + deterministic P&L (property-tested); Postgres repo + Alembic + seed; QuoteProvider (yfinance + fake); LLMProvider port (LiteLLM, Gemini default) + cost logging; tool registry with least-privilege scopes; bounded chat loop with error-as-observation repair; versioned prompts; SSE chat UI + session memory; OTel tracing; golden-set evals + eval-gated GitHub Actions CI; JWT demo auth + rate limiting. Dev DB/Redis on host ports 5433/6380. Learning docs in `docs/concepts/` (one per concept). Local-first: AWS deploy is a checklist (`docs/deploy/phase1-aws.md`), not yet executed.
+
+**Provider note:** default LLM is Google Gemini 2.5 Flash (free tier) via LiteLLM; set `GOOGLE_API_KEY` in `.env` for live chat, or `USE_FAKE_QUOTES=true` for a fully offline demo.

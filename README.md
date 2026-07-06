@@ -25,7 +25,39 @@ Voice-enabled AI assistant for Indian retail investors: portfolio P&L via tool c
 - Security mapped to OWASP Top 10 for LLM Applications (ADR-004)
 
 ## Status
-Phase 1 in progress (portfolio core + chat with tool calling + observability skeleton). See `docs/BACKLOG.md`.
+**Phase 1 complete** — F1 (portfolio core) + F2 (chat with tool calling) + observability,
+evals, and auth skeletons. Next: Phase 2 (contextual RAG). See `docs/BACKLOG.md`.
 
 ## Getting started
-_To be filled in Phase 1: `docker compose up`, `uv sync`, env template, run instructions._
+Prerequisites: [uv](https://docs.astral.sh/uv/), Docker.
+
+```bash
+# 1. Backing services (Postgres+pgvector on :5433, Redis on :6380)
+docker compose up -d
+
+# 2. Install deps + create the venv
+uv sync --extra dev
+
+# 3. Config: copy the template and (optionally) add a Gemini key for live chat
+cp .env.example .env
+#    For a zero-network demo, set USE_FAKE_QUOTES=true in .env
+#    For live chat, set GOOGLE_API_KEY (free: https://aistudio.google.com)
+
+# 4. Database: migrate + seed the synthetic demo portfolio
+uv run alembic upgrade head
+uv run python -m portfoliopilot.adapters.db.seed
+
+# 5. Run the app
+uv run uvicorn portfoliopilot.api.app:app --port 8000
+#    Chat UI:  http://localhost:8000/      REST/OpenAPI: http://localhost:8000/docs
+```
+
+Quality gates (what CI runs): `uv run ruff check src tests evals && uv run mypy &&
+uv run lint-imports && uv run pytest`.
+
+## Learning documentation
+Every technical concept is documented in [`docs/concepts/`](docs/concepts/INDEX.md) —
+what it is, where/how it's implemented, why this design, pros/cons, alternatives, and
+interview Q&A. Start at the [concept index](docs/concepts/INDEX.md). Deploy checklist:
+[`docs/deploy/phase1-aws.md`](docs/deploy/phase1-aws.md). Demo script:
+[`docs/demo-script.md`](docs/demo-script.md).
