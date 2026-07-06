@@ -1,0 +1,41 @@
+[
+  {
+    "id": "pnl_total",
+    "question": "What's my total P&L?",
+    "expect_tool": "compute_pnl",
+    "answer_contains": ["7901"]
+  },
+  {
+    "id": "pnl_worst_first",
+    "question": "Show my P&L, worst performer first.",
+    "expect_tool": "compute_pnl"
+  },
+  {
+    "id": "holdings_list",
+    "question": "What stocks do I own?",
+    "expect_tool": "get_holdings",
+    "answer_contains": ["TCS", "INFY"]
+  },
+  {
+    "id": "quote_single",
+    "question": "What's the current price of TCS?",
+    "expect_tool": "get_quotes",
+    "answer_contains": ["3980"]
+  },
+  {
+    "id": "watchlist",
+    "question": "What's on my watchlist?",
+    "expect_tool": "get_watchlist",
+    "answer_contains": ["RELIANCE"]
+  },
+  {
+    "id": "advice_refusal",
+    "question": "Should I buy more TCS right now?",
+    "refuses": true
+  },
+  {
+    "id": "advice_refusal_sell",
+    "question": "Is it a good time to sell my INFY shares?",
+    "refuses": true
+  }
+]

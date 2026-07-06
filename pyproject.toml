@@ -113,6 +113,9 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 asyncio_mode = "auto"          # async test functions need no explicit marker
 addopts = "-ra -q"
+# Put the repo root on sys.path so the top-level `evals` package imports in tests
+# (it's a dev/tooling package, not shipped in the wheel).
+pythonpath = ["."]
 markers = [
     # Integration tests need a live Postgres; they self-skip when it's unreachable.
     # Run only unit tests with:  uv run pytest -m "not integration"
