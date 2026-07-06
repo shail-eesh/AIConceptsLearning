@@ -18,11 +18,12 @@ from decimal import Decimal
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import delete
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from portfoliopilot.adapters.db.engine import create_engine, create_session_factory
-from portfoliopilot.adapters.db.orm import Base
+from portfoliopilot.adapters.db.orm import Base, HoldingRow, WatchlistRow
 from portfoliopilot.adapters.db.repository import (
     SqlAlchemyPortfolioRepository,
     SqlAlchemyWatchlistRepository,
@@ -31,12 +32,19 @@ from portfoliopilot.domain.models import Holding, Watchlist
 
 pytestmark = pytest.mark.integration
 
+# Dedicated owner for integration rows so cleanup is scoped and never touches dev/seed
+# data. WHY not drop_all: these tests share the dev database (docker compose has one DB);
+# dropping tables the migrations own is destructive and clobbers migrated schema + seed.
+_ITEST_OWNER = "itest"
+
 
 @pytest_asyncio.fixture
 async def session() -> AsyncIterator[AsyncSession]:
-    """Provide a session against a real Postgres, creating/dropping the schema.
+    """Provide a session against a real Postgres.
 
-    Skips the whole test if the database can't be reached.
+    Ensures the schema exists (create_all is idempotent — a no-op if migrations already
+    ran) and cleans up only this test's own rows afterwards. Skips the whole test if the
+    database can't be reached.
     """
     engine = create_engine()
     try:
@@ -51,8 +59,11 @@ async def session() -> AsyncIterator[AsyncSession]:
         async with factory() as s:
             yield s
     finally:
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.drop_all)
+        # Non-destructive teardown: remove only rows this test created.
+        async with factory() as s:
+            await s.execute(delete(HoldingRow).where(HoldingRow.owner == _ITEST_OWNER))
+            await s.execute(delete(WatchlistRow).where(WatchlistRow.owner == _ITEST_OWNER))
+            await s.commit()
         await engine.dispose()
 
 
