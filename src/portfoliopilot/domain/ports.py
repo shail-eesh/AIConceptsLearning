@@ -21,9 +21,10 @@ network; making the port async keeps that reality from leaking as a surprise lat
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
-from portfoliopilot.domain.models import Holding, Watchlist
+from portfoliopilot.domain.models import Holding, Quote, Watchlist
 
 
 @runtime_checkable
@@ -65,4 +66,23 @@ class WatchlistRepository(Protocol):
 
     async def list_watchlists(self, *, owner: str) -> list[Watchlist]:
         """Return all watchlists for `owner`."""
+        ...
+
+
+@runtime_checkable
+class QuoteProvider(Protocol):
+    """Source of (delayed) market prices.
+
+    A port over "something that can tell me the current price of a ticker". The real
+    adapter calls a free delayed API (yfinance); a fake adapter returns deterministic
+    prices for tests and offline demos. Batch `get_quotes` exists so callers can fetch a
+    whole portfolio's prices in one round trip instead of N sequential calls.
+    """
+
+    async def get_quote(self, ticker: str) -> Quote | None:
+        """Return the latest delayed quote for one ticker, or None if unavailable."""
+        ...
+
+    async def get_quotes(self, tickers: Sequence[str]) -> dict[str, Quote]:
+        """Return quotes for many tickers, keyed by ticker. Missing ones are omitted."""
         ...
