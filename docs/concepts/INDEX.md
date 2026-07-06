@@ -38,8 +38,8 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [Structured outputs + bounded repair loop](chat-tool-loop.md) | ✅ | `agents/chat/engine.py` | 008 |
 | SSE streaming | ⬜ | `api/routers/chat.py` | 003 |
 | Conversation memory (Redis-backed) | ⬜ | `adapters/session/` | — |
-| Prompt versioning (`/prompts`) | ⬜ | `prompts/` | 006 |
-| Prompt caching | ⬜ | `adapters/llm/` | 003, 007 |
+| [Prompt versioning (`/prompts`)](prompt-versioning-caching.md) | ✅ | `prompts/`, `agents/prompts.py` | 006 |
+| [Prompt caching (Gemini implicit / Anthropic explicit)](prompt-versioning-caching.md) | ✅ | `prompts/`, `adapters/llm/` | 003, 007 |
 | HTMX streaming UI | ⬜ | `api/templates/` | — |
 | OpenTelemetry tracing | ⬜ | `adapters/observability/` | 005 |
 | Langfuse LLM telemetry | ⬜ | `adapters/observability/` | 005 |
