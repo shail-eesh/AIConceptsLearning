@@ -29,7 +29,7 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [Database migrations (Alembic)](database-migrations-alembic.md) | ✅ | `migrations/` | 006 |
 | [Fakes vs mocks in tests](repository-pattern-ports.md) | ✅ | `adapters/inmemory.py` | 006 |
 | [Third-party isolation & deterministic quotes](quote-provider-port.md) | ✅ | `adapters/quotes/` | 006 |
-| FastAPI dependency injection & API versioning | ⬜ | `api/routers/` | 001 |
+| [FastAPI dependency injection & API versioning](fastapi-di-versioning.md) | ✅ | `api/routers/` | 001 |
 | LLM provider abstraction (LiteLLM behind a port) | ⬜ | `adapters/llm/` | 006 |
 | Model tiering (small vs large model) | ⬜ | `adapters/llm/` | 003 |
 | Cost/token logging as a first-class NFR | ⬜ | `adapters/llm/logging.py` | 005, 006 |

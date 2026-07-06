@@ -1,0 +1,58 @@
+"""FastAPI application factory + lifespan.
+
+CONCEPT: fastapi-di-versioning. `create_app()` is the composition root: it builds the
+engine/session factory once, stores them on `app.state` for the request-scoped session
+dependency to use, and mounts the versioned routers. Using a factory (not a module-level
+`app = FastAPI()`) makes the app easy to construct with test settings.
+
+Run locally:  uv run uvicorn portfoliopilot.api.app:app --reload
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from portfoliopilot.adapters.db.engine import create_engine, create_session_factory
+from portfoliopilot.api.routers import pnl, portfolio, watchlist
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Create the DB engine on startup, dispose it on shutdown.
+
+    The engine lazily opens connections on first use, so constructing it here is cheap
+    and doesn't require the database to be up until an endpoint actually hits it.
+    """
+    engine = create_engine()
+    app.state.engine = engine
+    app.state.session_factory = create_session_factory(engine)
+    try:
+        yield
+    finally:
+        await engine.dispose()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="PortfolioPilot API",
+        version="0.1.0",
+        summary="AI portfolio assistant — Tier-1 deterministic portfolio & P&L (F1).",
+        lifespan=lifespan,
+    )
+
+    @app.get("/health", tags=["meta"])
+    async def health() -> dict[str, str]:
+        """Liveness probe — no dependencies, always cheap."""
+        return {"status": "ok"}
+
+    app.include_router(portfolio.router)
+    app.include_router(watchlist.router)
+    app.include_router(pnl.router)
+    return app
+
+
+# Module-level instance for `uvicorn portfoliopilot.api.app:app`.
+app = create_app()

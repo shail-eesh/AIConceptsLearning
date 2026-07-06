@@ -69,6 +69,19 @@ ignore = ["ANN401"]  # allow typing.Any where deliberately needed
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN"]  # tests don't need full annotations — readability over ceremony
 
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's DI *requires* calling Depends()/Query()/etc. in argument defaults; bugbear's
+# B008 ("no function calls in defaults") is a false positive for these. Marking them
+# immutable keeps the idiomatic, readable `= Depends(...)` style without disabling B008
+# for genuine cases elsewhere.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+    "fastapi.Header",
+]
+
 # ---------------------------------------------------------------------------
 # mypy — static type checker, run in strict mode.
 # CONCEPT: gradual-typing-made-strict. WHY: closest thing Python has to the C#
