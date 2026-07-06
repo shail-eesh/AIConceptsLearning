@@ -51,19 +51,18 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 
 | Concept | Status | Code entry point | ADR |
 |---|---|---|---|
-| Event-driven architecture (Kafka/Redpanda) | ⬜ | `adapters/events/` | 001 |
-| Schema registry & backward-compatible evolution | ⬜ | `contracts/` | 006 |
-| PDF parsing & document handling | ⬜ | `agents/ingestion/parse.py` | — |
-| Prompt-injection defense at ingestion (data ≠ instructions) | ⬜ | `agents/ingestion/guard.py` | 004 |
-| LLM-as-extractor → Tier-2 knowledge base | ⬜ | `agents/ingestion/facts.py` | 002 |
-| Validation before state mutation | ⬜ | `domain/validation.py` | 008 |
-| Chunking strategies | ⬜ | `agents/ingestion/chunk.py` | 007 |
-| Anthropic Contextual Retrieval | ⬜ | `agents/ingestion/contextualize.py` | 007 |
-| Embeddings & pgvector HNSW index | ⬜ | `adapters/vectorstore/` | 003 |
-| Hybrid search (BM25 + vector, parallel) | ⬜ | `domain/retrieval/hybrid.py` | 003 |
-| Cross-encoder reranking (top-20 → top-5) | ⬜ | `adapters/rerank/` | 003 |
-| Grounded citations & out-of-corpus refusal | ⬜ | `agents/rag/synthesize.py` | 002, 004 |
-| Retrieval metrics (recall@k, measured before/after) | ⬜ | `evals/retrieval/` | 007 |
+| Event-driven ingestion & replayability (Kafka in Phase 3) | ⬜ | `agents/ingestion/pipeline.py` | 001 |
+| [PDF parsing & document handling](contextual-retrieval.md) | ✅ | `agents/ingestion/parse.py` | — |
+| [Prompt-injection defense at ingestion (data ≠ instructions)](auth-ratelimit.md) | ✅ | `agents/ingestion/parse.py` | 004 |
+| [LLM-as-extractor → Tier-2 knowledge base](fact-extraction-kb.md) | ✅ | `agents/ingestion/facts.py` | 002 |
+| [Validation before state mutation](fact-extraction-kb.md) | ✅ | `agents/ingestion/facts.py` | 008 |
+| [Chunking strategies](contextual-retrieval.md) | ✅ | `agents/ingestion/chunk.py` | 007 |
+| [Anthropic Contextual Retrieval](contextual-retrieval.md) | ✅ | `agents/ingestion/contextualize.py` | 007 |
+| [Embeddings & pgvector HNSW index](embeddings-vectorstore.md) | ✅ | `adapters/vectorstore/`, `adapters/embeddings/` | 003 |
+| [Hybrid search (BM25 + vector, parallel + RRF)](hybrid-retrieval-rerank.md) | ✅ | `adapters/vectorstore/chunks.py` | 003 |
+| [Reranking (top-20 → top-5)](hybrid-retrieval-rerank.md) | ✅ | `adapters/rerank.py` | 003 |
+| [Grounded citations & out-of-corpus refusal](rag-synthesis-citations.md) | ✅ | `agents/rag/synthesize.py` | 002, 004 |
+| [Retrieval metrics (recall@k, measured before/after)](contextual-retrieval.md) | ✅ | `evals/retrieval.py` | 007 |
 
 ## Phase 3 — MCP + agents (F4 MCP servers + F5 Kafka agents + .NET)
 

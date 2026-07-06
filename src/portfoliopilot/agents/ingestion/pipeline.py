@@ -67,21 +67,35 @@ class IngestionPipeline:
         if flags:
             logger.warning("injection markers in %s: %s", document.source, flags)
 
-        # 1. Tier-2: extract + validate facts.
-        facts = await extract_facts(self._llm, self._model, document)
+        # 1. Tier-2: extract + validate facts. An LLM failure degrades to zero facts rather
+        # than crashing the document (resilient ingestion, ADR-008 spirit).
+        try:
+            facts = await extract_facts(self._llm, self._model, document)
+        except Exception:
+            logger.warning(
+                "fact extraction failed for %s; continuing", document.source, exc_info=True
+            )
+            facts = []
 
         # 2. Tier-3: deterministic chunking.
         chunks = chunk_document(document.full_text)
 
         # 3. ADR-007: situating context per chunk (skippable for the before/after eval).
         if self._contextualize and chunks:
-            chunks = await contextualize_chunks(
-                self._llm,
-                self._model,
-                document.full_text,
-                chunks,
-                document_title=document.title,
-            )
+            try:
+                chunks = await contextualize_chunks(
+                    self._llm,
+                    self._model,
+                    document.full_text,
+                    chunks,
+                    document_title=document.title,
+                )
+            except Exception:
+                logger.warning(
+                    "contextualization failed for %s; storing raw chunks",
+                    document.source,
+                    exc_info=True,
+                )
 
         # 4. Embed the (contextualized) chunk text.
         embeddings = await self._embedder.embed([c.embed_text for c in chunks]) if chunks else []

@@ -23,6 +23,8 @@ from portfoliopilot.adapters.db.repository import (
     SqlAlchemyPortfolioRepository,
     SqlAlchemyWatchlistRepository,
 )
+from portfoliopilot.adapters.embeddings.fake import FakeEmbedder
+from portfoliopilot.adapters.embeddings.gemini import GeminiEmbedder
 from portfoliopilot.adapters.inmemory import InMemorySessionStore
 from portfoliopilot.adapters.llm.litellm_provider import LiteLLMProvider
 from portfoliopilot.adapters.llm.logging import LoggingLLMProvider
@@ -30,8 +32,11 @@ from portfoliopilot.adapters.observability.llm_tracing import TracingLLMProvider
 from portfoliopilot.adapters.quotes.fake import FakeQuoteProvider
 from portfoliopilot.adapters.quotes.yfinance_provider import YFinanceQuoteProvider
 from portfoliopilot.adapters.ratelimit import InMemoryRateLimiter
+from portfoliopilot.adapters.rerank import LexicalReranker
+from portfoliopilot.adapters.vectorstore.chunks import HybridSearcher
 from portfoliopilot.agents.chat.engine import ChatEngine
 from portfoliopilot.agents.prompts import PromptLibrary
+from portfoliopilot.agents.rag.service import RagService
 from portfoliopilot.agents.tools.portfolio_tools import (
     CHAT_ALLOWED_SCOPES,
     build_default_registry,
@@ -46,6 +51,7 @@ from portfoliopilot.domain.ports import (
     SessionStore,
     WatchlistRepository,
 )
+from portfoliopilot.domain.rag import Embedder
 
 # Process-wide singletons: the tool registry is built once, the in-memory session store
 # must persist across requests, and the prompt library caches file reads. (Multi-worker
@@ -173,4 +179,28 @@ def get_chat_engine(
         registry,
         model=get_settings().llm_large_model,
         allowed_scopes=CHAT_ALLOWED_SCOPES,
+    )
+
+
+# --- RAG wiring (Phase 2) -------------------------------------------------------------
+
+
+def get_embedder() -> Embedder:
+    """Query-time embedder — MUST match the one used at ingestion (same vector space)."""
+    return FakeEmbedder() if get_settings().use_fake_embeddings else GeminiEmbedder()
+
+
+def get_rag_service(
+    request: Request,
+    embedder: Embedder = Depends(get_embedder),
+    llm: LLMProvider = Depends(get_llm_provider),
+) -> RagService:
+    """Assemble the Tier-3 pipeline. The searcher uses fresh sessions (read-only)."""
+    searcher = HybridSearcher(request.app.state.session_factory)
+    return RagService(
+        embedder,
+        searcher,
+        LexicalReranker(),
+        llm,
+        model=get_settings().llm_large_model,
     )

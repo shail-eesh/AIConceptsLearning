@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     # P&L and chat work with no network (yfinance is free but flaky/rate-limited). Set
     # USE_FAKE_QUOTES=true in .env for a reliable local/demo run.
     use_fake_quotes: bool = Field(default=False)
+    # Use the deterministic FakeEmbedder instead of Gemini (offline RAG demo/tests). MUST be
+    # the same for ingestion and query — the two embedders live in different vector spaces.
+    use_fake_embeddings: bool = Field(default=False)
 
     # Auth (ADR-004). OIDC-shaped demo: short-lived HS256 JWTs with role scopes. In prod the
     # secret comes from AWS Secrets Manager and tokens from a real OIDC provider (Auth0/

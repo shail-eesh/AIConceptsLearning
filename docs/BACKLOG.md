@@ -23,7 +23,7 @@ Phases per master spec §5. Each phase ends **deployed and demo-able**; ADRs wri
 - [ ] Deploy Phase 1 to AWS (App Runner + RDS); demo script; LinkedIn post #1–2
 - [ ] Write/finalize ADR-001 in-repo, update CLAUDE.md status
 
-## Phase 2 — Retrieval: F3 (KB + contextual RAG)  ◄ CURRENT
+## Phase 2 — Retrieval: F3 (KB + contextual RAG)  ✅ COMPLETE (Kafka transport deferred to Phase 3)
 - [ ] Kafka (Redpanda) + schema registry in Compose; `documents.*` topics
 - [ ] Ingestion pipeline: PDF parse → fact extraction → Tier-2 KB upsert
 - [ ] Contextual chunking (ADR-007, prompt-cached) → embeddings → pgvector HNSW

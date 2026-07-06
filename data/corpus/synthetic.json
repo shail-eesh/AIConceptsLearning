@@ -1,0 +1,30 @@
+[
+  {
+    "ticker": "RELIANCE",
+    "title": "Reliance Industries FY25 AGM Voting Results",
+    "doc_type": "voting_results",
+    "source": "synthetic/reliance_fy25_agm.txt",
+    "full_text": "Reliance Industries Limited\n\nAGM Voting Results\n\nThe 48th Annual General Meeting was held on 14 August 2025.\n\nResolution 1\n\nAdoption of the audited financial statements for the year ended 31 March 2025 was passed with 99.4% of votes in favour.\n\nResolution 4 Dividend\n\nThe board recommended and members approved a final dividend of 8 rupees per equity share for the financial year 2024-25. The dividend will be paid within 30 days.\n\nResolution 6 Reappointment\n\nMr A. Sharma was reappointed as a director for a term of five years, passed with 97.1% of votes."
+  },
+  {
+    "ticker": "TCS",
+    "title": "Tata Consultancy Services FY25 AGM Notice",
+    "doc_type": "agm_notice",
+    "source": "synthetic/tcs_fy25_agm_notice.txt",
+    "full_text": "Tata Consultancy Services Limited\n\nNotice of Annual General Meeting\n\nNotice is hereby given that the Annual General Meeting of the members will be held on 20 June 2025 at 3:30 PM.\n\nBook Closure\n\nThe register of members will remain closed and the record date for the final dividend is 30 May 2025.\n\nSpecial Business\n\nTo approve the appointment of the statutory auditors for a term of five years."
+  },
+  {
+    "ticker": "INFY",
+    "title": "Infosys FY25 Earnings Concall Transcript",
+    "doc_type": "concall_transcript",
+    "source": "synthetic/infy_fy25_concall.txt",
+    "full_text": "Infosys Limited\n\nQ4 FY25 Earnings Conference Call\n\nManagement Commentary\n\nThe CFO noted that constant-currency revenue grew 3.1% year on year, driven by financial services and manufacturing verticals.\n\nGuidance\n\nManagement guided to revenue growth of 1 to 3 percent in constant currency for FY26, citing a cautious discretionary spending environment.\n\nMargins\n\nOperating margin for the quarter was 21.1%, and the company reiterated its margin band of 20 to 22 percent."
+  },
+  {
+    "ticker": "ITC",
+    "title": "ITC FY25 Annual Report Extract",
+    "doc_type": "annual_report",
+    "source": "synthetic/itc_fy25_annual.txt",
+    "full_text": "ITC Limited\n\nAnnual Report 2024-25 Extract\n\nDividend\n\nThe board declared a final dividend of 7 rupees 50 paise per ordinary share for the year.\n\nDemerger\n\nThe scheme of arrangement for the demerger of the hotels business became effective on 1 January 2025, with shareholders receiving shares in the resulting entity.\n\nRisk Factors\n\nThe report notes regulatory risk relating to taxation of cigarettes as a principal risk to the business."
+  }
+]
