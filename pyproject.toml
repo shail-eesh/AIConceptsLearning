@@ -38,6 +38,7 @@ dependencies = [
     "pyjwt>=2.9",              # sign/verify JWTs for the OIDC-shaped demo auth
     "pgvector>=0.3",           # SQLAlchemy Vector type for pgvector columns (Tier-3 RAG)
     "pypdf>=5.0",              # PDF text extraction for the ingestion pipeline
+    "mcp>=1.2",                # Model Context Protocol SDK (our own MCP servers, F4)
 ]
 
 [project.optional-dependencies]
