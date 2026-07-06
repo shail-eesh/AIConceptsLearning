@@ -1,0 +1,61 @@
+"""Typed application configuration (12-factor).
+
+CONCEPT: 12-factor config. Configuration comes from the environment (or a local
+`.env` file), is parsed and validated ONCE into a typed `Settings` object, and is
+read from there everywhere else. No `os.environ["..."]` scattered through the code.
+
+WHY pydantic-settings: same validation engine as our domain models, so a missing or
+malformed setting fails loudly at startup with a clear message — not at 2am when the
+code path that needed it finally runs. In production these values come from AWS
+Secrets Manager / task env, never a committed file (ADR-004).
+
+This module lives at the package root (not in `domain/`) because it's infrastructure
+concern — the pure domain must not depend on process configuration.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Single demo owner for Phase 1. Real per-user scoping arrives with auth in Week C;
+# threading an `owner` through the repositories now (defaulted to this) means that
+# change is additive, not a rewrite. WHY: cheap forward-compatibility, like choosing
+# the pgvector image before we need vectors.
+DEMO_OWNER = "demo-user"
+
+
+class Settings(BaseSettings):
+    """All runtime configuration, loaded from env / `.env`."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",  # tolerate unrelated env vars on the host
+    )
+
+    # Postgres (async driver). Matches docker-compose.yml defaults.
+    database_url: str = Field(
+        default="postgresql+asyncpg://pilot:pilot@localhost:5432/portfoliopilot",
+    )
+    redis_url: str = Field(default="redis://localhost:6379/0")
+
+    # LLM (used from Week B). Model tiering: small for routing/classification,
+    # large for synthesis (ADR-003).
+    llm_small_model: str = Field(default="claude-haiku-4-5-20251001")
+    llm_large_model: str = Field(default="claude-sonnet-5")
+    anthropic_api_key: str = Field(default="")
+
+    app_env: str = Field(default="local")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return a cached, process-wide Settings instance.
+
+    `lru_cache` makes this a lazy singleton: parsed once, reused everywhere. FastAPI
+    dependency-injects this so tests can override it with a different Settings.
+    """
+    return Settings()

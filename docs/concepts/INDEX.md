@@ -25,9 +25,9 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [Pydantic v2 domain modeling](pydantic-domain-modeling.md) | ✅ | `domain/models.py` | 006 |
 | Property-based testing (hypothesis) | ⬜ | `tests/domain/test_pnl.py` | 006 |
 | Deterministic-first design (LLM never computes numbers) | ⬜ | `domain/pnl.py` | 002, 008 |
-| Repository pattern & ports as Protocols | ⬜ | `domain/ports.py` | 001 |
-| Database migrations (Alembic) | ⬜ | `migrations/` | 006 |
-| Fakes vs mocks in tests | ⬜ | `adapters/quotes/fake.py` | 006 |
+| [Repository pattern & ports as Protocols](repository-pattern-ports.md) | ✅ | `domain/ports.py` | 001 |
+| [Database migrations (Alembic)](database-migrations-alembic.md) | ✅ | `migrations/` | 006 |
+| [Fakes vs mocks in tests](repository-pattern-ports.md) | ✅ | `adapters/inmemory.py` | 006 |
 | FastAPI dependency injection & API versioning | ⬜ | `api/routers/` | 001 |
 | LLM provider abstraction (LiteLLM behind a port) | ⬜ | `adapters/llm/` | 006 |
 | Model tiering (small vs large model) | ⬜ | `adapters/llm/` | 003 |

@@ -88,6 +88,11 @@ packages = ["portfoliopilot"]
 testpaths = ["tests"]
 asyncio_mode = "auto"          # async test functions need no explicit marker
 addopts = "-ra -q"
+markers = [
+    # Integration tests need a live Postgres; they self-skip when it's unreachable.
+    # Run only unit tests with:  uv run pytest -m "not integration"
+    "integration: exercises real external infrastructure (Postgres, etc.)",
+]
 
 # ---------------------------------------------------------------------------
 # import-linter — architectural fitness function (enforced in CI, Step 6+).
