@@ -20,7 +20,10 @@ services:
       POSTGRES_PASSWORD: pilot
       POSTGRES_DB: portfoliopilot
     ports:
-      - "5432:5432"
+      # Host port 5433 (not the default 5432) to avoid clashing with any other Postgres
+      # already running on the machine. Container still listens on 5432 internally.
+      # Format is "HOST:CONTAINER" — only the host side is remapped.
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -34,7 +37,8 @@ services:
     # Session state now; exact + semantic cache and rate limiting later (ADR-003).
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      # Host port 6380 (not default 6379) to avoid clashing with any local Redis.
+      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

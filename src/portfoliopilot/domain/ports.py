@@ -24,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
+from portfoliopilot.domain.llm import Message
 from portfoliopilot.domain.models import Holding, Quote, Watchlist
 
 
@@ -85,4 +86,26 @@ class QuoteProvider(Protocol):
 
     async def get_quotes(self, tickers: Sequence[str]) -> dict[str, Quote]:
         """Return quotes for many tickers, keyed by ticker. Missing ones are omitted."""
+        ...
+
+
+@runtime_checkable
+class SessionStore(Protocol):
+    """Persistence for per-conversation chat history (multi-turn memory).
+
+    Keyed by an opaque `session_id`. In Phase 1 this holds the user/assistant text turns;
+    the chat engine adds tool messages within a single turn but they aren't persisted
+    across turns (memory stays compact).
+    """
+
+    async def get_history(self, session_id: str) -> list[Message]:
+        """Return the conversation so far (empty list for a new session)."""
+        ...
+
+    async def append(self, session_id: str, message: Message) -> None:
+        """Append one message to the session history."""
+        ...
+
+    async def clear(self, session_id: str) -> None:
+        """Forget a session's history (the 'reset chat' action)."""
         ...

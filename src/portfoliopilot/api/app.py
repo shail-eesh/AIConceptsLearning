@@ -16,7 +16,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from portfoliopilot.adapters.db.engine import create_engine, create_session_factory
-from portfoliopilot.api.routers import pnl, portfolio, watchlist
+from portfoliopilot.api.routers import chat, pnl, portfolio, watchlist
 
 
 @asynccontextmanager
@@ -48,6 +48,7 @@ def create_app() -> FastAPI:
         """Liveness probe — no dependencies, always cheap."""
         return {"status": "ok"}
 
+    app.include_router(chat.router)
     app.include_router(portfolio.router)
     app.include_router(watchlist.router)
     app.include_router(pnl.router)

@@ -24,6 +24,7 @@ panel and for tests).
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -61,6 +62,19 @@ class ChatResult:
     total_cost_usd: Decimal = Decimal("0")
 
 
+@dataclass(frozen=True)
+class ChatEvent:
+    """A streamed step of a chat turn — a tool invocation or the final answer.
+
+    Yielded by `run_events` so the SSE endpoint can show tool calls to the user *as they
+    happen* (the reasoning trace), then the final answer. `run()` consumes these to build a
+    `ChatResult` for callers that just want the end state.
+    """
+
+    type: str  # "tool" | "final"
+    data: dict[str, Any]
+
+
 class ChatEngine:
     """Runs the bounded tool-calling loop for one user turn."""
 
@@ -81,15 +95,21 @@ class ChatEngine:
         self._max_iterations = max_iterations
         self._max_tokens = max_tokens
 
-    async def run(self, messages: list[Message], ctx: ToolContext) -> ChatResult:
-        """Drive the loop until a final answer or the iteration budget is exhausted.
+    @property
+    def model(self) -> str:
+        """The model this engine calls (for UI/trace metadata)."""
+        return self._model
+
+    async def run_events(
+        self, messages: list[Message], ctx: ToolContext
+    ) -> AsyncIterator[ChatEvent]:
+        """Drive the loop, yielding a `ChatEvent` per tool call and one final event.
 
         `messages` is the full conversation so far (system + history + latest user turn);
         the caller owns memory. We copy it so the caller's list isn't mutated.
         """
         convo = list(messages)
         specs = self._registry.specs(self._allowed)
-        invocations: list[ToolInvocation] = []
         total_cost = Decimal("0")
 
         for _ in range(self._max_iterations):
@@ -102,17 +122,28 @@ class ChatEngine:
 
             # No tool calls => the model produced its final answer.
             if not assistant.tool_calls:
-                return ChatResult(
-                    final_text=assistant.content or "",
-                    invocations=invocations,
-                    stopped_reason="completed",
-                    total_cost_usd=total_cost,
+                yield ChatEvent(
+                    "final",
+                    {
+                        "text": assistant.content or "",
+                        "stopped_reason": "completed",
+                        "cost_usd": str(total_cost),
+                    },
                 )
+                return
 
-            # Execute each requested tool; append each result as an observation.
+            # Execute each requested tool; emit an event + append the result as observation.
             for call in assistant.tool_calls:
                 result_json, error = await self._invoke_tool(call.name, call.arguments, ctx)
-                invocations.append(ToolInvocation(call.name, call.arguments, result_json, error))
+                yield ChatEvent(
+                    "tool",
+                    {
+                        "name": call.name,
+                        "arguments": call.arguments,
+                        "result": result_json,
+                        "error": error,
+                    },
+                )
                 convo.append(
                     Message(
                         role=Role.TOOL,
@@ -122,13 +153,34 @@ class ChatEngine:
                     )
                 )
 
-        # Budget exhausted — return a partial answer with an explanation, not a crash.
-        return ChatResult(
-            final_text=_PARTIAL_ANSWER,
-            invocations=invocations,
-            stopped_reason="max_iterations",
-            total_cost_usd=total_cost,
+        # Budget exhausted — emit a partial answer with an explanation, not a crash.
+        yield ChatEvent(
+            "final",
+            {
+                "text": _PARTIAL_ANSWER,
+                "stopped_reason": "max_iterations",
+                "cost_usd": str(total_cost),
+            },
         )
+
+    async def run(self, messages: list[Message], ctx: ToolContext) -> ChatResult:
+        """Run a full turn and collect the streamed events into a `ChatResult`."""
+        result = ChatResult(final_text="")
+        async for event in self.run_events(messages, ctx):
+            if event.type == "tool":
+                result.invocations.append(
+                    ToolInvocation(
+                        name=event.data["name"],
+                        arguments=event.data["arguments"],
+                        result=event.data["result"],
+                        error=event.data["error"],
+                    )
+                )
+            elif event.type == "final":
+                result.final_text = event.data["text"]
+                result.stopped_reason = event.data["stopped_reason"]
+                result.total_cost_usd = Decimal(event.data["cost_usd"])
+        return result
 
     async def _invoke_tool(
         self, name: str, arguments: dict[str, Any], ctx: ToolContext

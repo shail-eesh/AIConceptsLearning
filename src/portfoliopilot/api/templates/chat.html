@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!--
+  PortfolioPilot chat UI (F2).
+  Deliberately thin: server-rendered page + a little vanilla JS using EventSource for SSE.
+  It streams the assistant's *reasoning* — each tool call shows up as a chip as it happens
+  (the seed of the Phase-4 reasoning-trace panel), then the final answer. "Frontend is not
+  the point" (master spec), so no build step, no framework.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PortfolioPilot</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --user:#2563eb; --bot:#334155; --muted:#94a3b8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:#e2e8f0; }
+    header { padding: 14px 18px; background:var(--panel); font-weight:600; display:flex; justify-content:space-between; align-items:center; }
+    header .meta { font-size:12px; color:var(--muted); font-weight:400; }
+    #log { max-width: 760px; margin: 0 auto; padding: 18px; display:flex; flex-direction:column; gap:10px; }
+    .msg { padding:10px 14px; border-radius:12px; max-width:80%; white-space:pre-wrap; line-height:1.4; }
+    .user { background:var(--user); align-self:flex-end; }
+    .bot { background:var(--bot); align-self:flex-start; }
+    .tool { align-self:flex-start; font-size:12px; color:var(--muted); font-family:monospace;
+            background:#0b1220; border:1px solid #243244; padding:4px 8px; border-radius:8px; }
+    .tool.err { color:#fca5a5; border-color:#7f1d1d; }
+    form { position:sticky; bottom:0; max-width:760px; margin:0 auto; display:flex; gap:8px;
+           padding:12px 18px; background:var(--bg); }
+    input { flex:1; padding:10px 12px; border-radius:10px; border:1px solid #334155;
+            background:var(--panel); color:#e2e8f0; }
+    button { padding:10px 16px; border:0; border-radius:10px; background:var(--user); color:#fff; cursor:pointer; }
+    button.reset { background:#475569; }
+  </style>
+</head>
+<body>
+  <header>
+    <span>📈 PortfolioPilot <span class="meta">— demo · synthetic data · not investment advice</span></span>
+    <button class="reset" onclick="resetChat()">Reset</button>
+  </header>
+
+  <div id="log">
+    <div class="bot msg">Hi! Ask me things like <em>"What's my P&amp;L, worst performer first?"</em> or <em>"What's the price of TCS?"</em></div>
+  </div>
+
+  <form onsubmit="return send(event)">
+    <input id="input" autocomplete="off" placeholder="Ask about your portfolio…" autofocus />
+    <button type="submit">Send</button>
+  </form>
+
+  <script>
+    // A per-browser session id so multi-turn memory works without login (Phase 1 demo).
+    let sid = localStorage.getItem("pp_sid");
+    if (!sid) { sid = crypto.randomUUID(); localStorage.setItem("pp_sid", sid); }
+
+    const log = document.getElementById("log");
+    const input = document.getElementById("input");
+
+    function bubble(cls, text) {
+      const el = document.createElement("div");
+      el.className = "msg " + cls;
+      el.textContent = text;
+      log.appendChild(el);
+      window.scrollTo(0, document.body.scrollHeight);
+      return el;
+    }
+
+    function send(ev) {
+      ev.preventDefault();
+      const msg = input.value.trim();
+      if (!msg) return false;
+      bubble("user", msg);
+      input.value = "";
+
+      // EventSource = SSE client. One-way stream of reasoning events, then the answer.
+      const url = `/chat/stream?session=${encodeURIComponent(sid)}&message=${encodeURIComponent(msg)}`;
+      const es = new EventSource(url);
+
+      es.addEventListener("tool", (e) => {
+        const d = JSON.parse(e.data);
+        const chip = bubble("tool", `🔧 ${d.name}(${JSON.stringify(d.arguments)})${d.error ? " ⚠ " + d.error : ""}`);
+        if (d.error) chip.classList.add("err");
+      });
+      es.addEventListener("final", (e) => {
+        const d = JSON.parse(e.data);
+        bubble("bot", d.text || "(no answer)");
+      });
+      es.addEventListener("done", () => es.close());
+      es.onerror = () => es.close();
+      return false;
+    }
+
+    function resetChat() {
+      localStorage.removeItem("pp_sid");
+      location.reload();
+    }
+  </script>
+</body>
+</html>

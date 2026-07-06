@@ -36,11 +36,12 @@ class Settings(BaseSettings):
         extra="ignore",  # tolerate unrelated env vars on the host
     )
 
-    # Postgres (async driver). Matches docker-compose.yml defaults.
+    # Postgres (async driver). Matches docker-compose.yml (host ports 5433/6380 chosen to
+    # avoid clashing with any other Postgres/Redis already running on the machine).
     database_url: str = Field(
-        default="postgresql+asyncpg://pilot:pilot@localhost:5432/portfoliopilot",
+        default="postgresql+asyncpg://pilot:pilot@localhost:5433/portfoliopilot",
     )
-    redis_url: str = Field(default="redis://localhost:6379/0")
+    redis_url: str = Field(default="redis://localhost:6380/0")
 
     # LLM (used from Week B). Model tiering: small for routing/classification,
     # large for synthesis (ADR-003). Defaults to Google Gemini via LiteLLM (free tier,
@@ -55,6 +56,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str = Field(default="")
 
     app_env: str = Field(default="local")
+
+    # Offline demo mode: use the deterministic FakeQuoteProvider instead of yfinance, so
+    # P&L and chat work with no network (yfinance is free but flaky/rate-limited). Set
+    # USE_FAKE_QUOTES=true in .env for a reliable local/demo run.
+    use_fake_quotes: bool = Field(default=False)
 
 
 @lru_cache

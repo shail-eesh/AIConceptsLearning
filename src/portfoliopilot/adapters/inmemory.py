@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from itertools import count
 
+from portfoliopilot.domain.llm import Message
 from portfoliopilot.domain.models import Holding, Watchlist
 
 
@@ -70,3 +71,24 @@ class InMemoryWatchlistRepository:
 
     async def list_watchlists(self, *, owner: str) -> list[Watchlist]:
         return [wl for (o, _name), wl in self._rows.items() if o == owner]
+
+
+class InMemorySessionStore:
+    """Dict-backed chat history implementing `SessionStore`.
+
+    Process-local: fine for the single-worker demo and for tests. Multi-worker deploys use
+    `RedisSessionStore` so all workers share history (documented trade-off).
+    """
+
+    def __init__(self) -> None:
+        self._sessions: dict[str, list[Message]] = {}
+
+    async def get_history(self, session_id: str) -> list[Message]:
+        # Return a copy so callers can't mutate our stored list.
+        return list(self._sessions.get(session_id, []))
+
+    async def append(self, session_id: str, message: Message) -> None:
+        self._sessions.setdefault(session_id, []).append(message)
+
+    async def clear(self, session_id: str) -> None:
+        self._sessions.pop(session_id, None)

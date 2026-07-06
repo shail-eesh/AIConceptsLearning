@@ -23,13 +23,33 @@ from portfoliopilot.adapters.db.repository import (
     SqlAlchemyPortfolioRepository,
     SqlAlchemyWatchlistRepository,
 )
+from portfoliopilot.adapters.inmemory import InMemorySessionStore
+from portfoliopilot.adapters.llm.litellm_provider import LiteLLMProvider
+from portfoliopilot.adapters.llm.logging import LoggingLLMProvider
+from portfoliopilot.adapters.quotes.fake import FakeQuoteProvider
 from portfoliopilot.adapters.quotes.yfinance_provider import YFinanceQuoteProvider
-from portfoliopilot.config import DEMO_OWNER
+from portfoliopilot.agents.chat.engine import ChatEngine
+from portfoliopilot.agents.prompts import PromptLibrary
+from portfoliopilot.agents.tools.portfolio_tools import (
+    CHAT_ALLOWED_SCOPES,
+    build_default_registry,
+)
+from portfoliopilot.agents.tools.registry import ToolContext, ToolRegistry
+from portfoliopilot.config import DEMO_OWNER, get_settings
+from portfoliopilot.domain.llm import LLMProvider
 from portfoliopilot.domain.ports import (
     PortfolioRepository,
     QuoteProvider,
+    SessionStore,
     WatchlistRepository,
 )
+
+# Process-wide singletons: the tool registry is built once, the in-memory session store
+# must persist across requests, and the prompt library caches file reads. (Multi-worker
+# deploys swap the session store for RedisSessionStore — see get_session_store.)
+_registry = build_default_registry()
+_session_store = InMemorySessionStore()
+_prompt_library = PromptLibrary()
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
@@ -63,7 +83,13 @@ def get_watchlist_repository(
 
 
 def get_quote_provider() -> QuoteProvider:
-    """Return the market-quote provider (yfinance by default; fake in tests)."""
+    """Return the market-quote provider.
+
+    yfinance by default; the deterministic fake when `USE_FAKE_QUOTES=true` (offline demo).
+    Tests override this dependency directly with a fake regardless of config.
+    """
+    if get_settings().use_fake_quotes:
+        return FakeQuoteProvider()
     return YFinanceQuoteProvider()
 
 
@@ -74,3 +100,52 @@ def get_current_owner() -> str:
     provider for the authenticated OIDC principal — routers stay untouched.
     """
     return DEMO_OWNER
+
+
+# --- Chat wiring (Step 10) ------------------------------------------------------------
+
+
+def get_tool_registry() -> ToolRegistry:
+    return _registry
+
+
+def get_session_store() -> SessionStore:
+    """Chat memory. In-memory here; swap for RedisSessionStore in multi-worker deploys."""
+    return _session_store
+
+
+def get_prompt_library() -> PromptLibrary:
+    return _prompt_library
+
+
+def get_llm_provider() -> LLMProvider:
+    """The real LLM stack: LiteLLM wrapped in the cost-logging decorator."""
+    return LoggingLLMProvider(LiteLLMProvider())
+
+
+def get_tool_context(
+    portfolio_repo: PortfolioRepository = Depends(get_portfolio_repository),
+    watchlist_repo: WatchlistRepository = Depends(get_watchlist_repository),
+    quotes: QuoteProvider = Depends(get_quote_provider),
+    owner: str = Depends(get_current_owner),
+) -> ToolContext:
+    """Bundle the dependencies a tool handler may use, scoped to the current request/user."""
+    return ToolContext(
+        portfolio_repo=portfolio_repo,
+        watchlist_repo=watchlist_repo,
+        quote_provider=quotes,
+        owner=owner,
+    )
+
+
+def get_chat_engine(
+    llm: LLMProvider = Depends(get_llm_provider),
+    registry: ToolRegistry = Depends(get_tool_registry),
+) -> ChatEngine:
+    """The chat engine, wired to the large (synthesis) model and read-only tool scopes."""
+    return ChatEngine(
+        llm,
+        registry,
+        model=get_settings().llm_large_model,
+        allowed_scopes=CHAT_ALLOWED_SCOPES,
+    )

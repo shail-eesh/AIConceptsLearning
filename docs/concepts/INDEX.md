@@ -36,11 +36,11 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [Tool calling (function calling)](tool-registry-scopes.md) | ✅ | `agents/tools/registry.py` | 008 |
 | [Least-privilege tool scopes](tool-registry-scopes.md) | ✅ | `agents/tools/registry.py` | 004 |
 | [Structured outputs + bounded repair loop](chat-tool-loop.md) | ✅ | `agents/chat/engine.py` | 008 |
-| SSE streaming | ⬜ | `api/routers/chat.py` | 003 |
-| Conversation memory (Redis-backed) | ⬜ | `adapters/session/` | — |
+| [SSE streaming](sse-chat-ui.md) | ✅ | `api/routers/chat.py` | 003 |
+| [Conversation memory (Redis-backed)](sse-chat-ui.md) | ✅ | `adapters/session_redis.py` | — |
 | [Prompt versioning (`/prompts`)](prompt-versioning-caching.md) | ✅ | `prompts/`, `agents/prompts.py` | 006 |
 | [Prompt caching (Gemini implicit / Anthropic explicit)](prompt-versioning-caching.md) | ✅ | `prompts/`, `adapters/llm/` | 003, 007 |
-| HTMX streaming UI | ⬜ | `api/templates/` | — |
+| [Streaming chat UI (EventSource)](sse-chat-ui.md) | ✅ | `api/templates/chat.html` | 003 |
 | OpenTelemetry tracing | ⬜ | `adapters/observability/` | 005 |
 | Langfuse LLM telemetry | ⬜ | `adapters/observability/` | 005 |
 | Golden-set evals + eval-gated CI | ⬜ | `evals/`, `.github/workflows/ci.yml` | 006 |
