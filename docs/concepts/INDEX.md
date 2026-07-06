@@ -22,7 +22,7 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [Hexagonal architecture (ports & adapters)](hexagonal-architecture.md) | ✅ | `src/portfoliopilot/__init__.py` | 001, 006 |
 | [Python tooling: uv, ruff, mypy](python-tooling-uv-ruff-mypy.md) | ✅ | `pyproject.toml` | 006 |
 | [Docker Compose dev environment](docker-compose-dev-env.md) | ✅ | `docker-compose.yml` | 001 |
-| Pydantic v2 domain modeling | ⬜ | `domain/models.py` | 006 |
+| [Pydantic v2 domain modeling](pydantic-domain-modeling.md) | ✅ | `domain/models.py` | 006 |
 | Property-based testing (hypothesis) | ⬜ | `tests/domain/test_pnl.py` | 006 |
 | Deterministic-first design (LLM never computes numbers) | ⬜ | `domain/pnl.py` | 002, 008 |
 | Repository pattern & ports as Protocols | ⬜ | `domain/ports.py` | 001 |

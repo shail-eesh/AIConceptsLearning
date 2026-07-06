@@ -1,0 +1,16 @@
+# Normalize line endings: store text as LF in the repo, check out native on Windows.
+# WHY: this repo is polyglot (Python + later .NET/JS) and built on Windows but
+# deployed on Linux. Enforcing LF in-repo avoids spurious CRLF diffs and keeps
+# shell scripts runnable in containers.
+* text=auto eol=lf
+
+# Windows-native scripts keep CRLF.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary / lock files: never touch.
+uv.lock text eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
