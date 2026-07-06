@@ -44,8 +44,8 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [OpenTelemetry tracing](observability-otel.md) | ✅ | `adapters/observability/` | 005 |
 | [Langfuse LLM telemetry (documented hook)](observability-otel.md) | ✅ | `adapters/observability/llm_tracing.py` | 005 |
 | [Golden-set evals + eval-gated CI](evals-eval-gated-ci.md) | ✅ | `evals/`, `.github/workflows/ci.yml` | 006 |
-| OIDC / JWT auth (demo stub) | ⬜ | `api/auth.py` | 004 |
-| Rate limiting & cost-DoS defense | ⬜ | `api/middleware/` | 004 |
+| [OIDC / JWT auth (demo stub)](auth-ratelimit.md) | ✅ | `api/security.py`, `adapters/auth.py` | 004 |
+| [Rate limiting & cost-DoS defense](auth-ratelimit.md) | ✅ | `adapters/ratelimit.py` | 004 |
 
 ## Phase 2 — Retrieval (F3: Tier-2 KB + contextual RAG)
 

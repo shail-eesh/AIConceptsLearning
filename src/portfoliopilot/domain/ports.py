@@ -109,3 +109,16 @@ class SessionStore(Protocol):
     async def clear(self, session_id: str) -> None:
         """Forget a session's history (the 'reset chat' action)."""
         ...
+
+
+@runtime_checkable
+class RateLimiter(Protocol):
+    """Decides whether a caller may proceed, given a key and a per-window budget.
+
+    Backs the cost-DoS defense (ADR-004): a runaway client (or a token-spend attack) is
+    capped per user per minute. Redis-backed in prod; in-memory for dev/tests.
+    """
+
+    async def allow(self, key: str, *, limit: int, window_seconds: int) -> bool:
+        """Return True if this hit is within the limit for the current window."""
+        ...

@@ -72,6 +72,15 @@ class Settings(BaseSettings):
     # USE_FAKE_QUOTES=true in .env for a reliable local/demo run.
     use_fake_quotes: bool = Field(default=False)
 
+    # Auth (ADR-004). OIDC-shaped demo: short-lived HS256 JWTs with role scopes. In prod the
+    # secret comes from AWS Secrets Manager and tokens from a real OIDC provider (Auth0/
+    # Cognito). This default is deliberately obvious so it's never mistaken for a real secret.
+    jwt_secret: str = Field(default="dev-insecure-change-me")
+    jwt_expiry_minutes: int = Field(default=60)
+
+    # Rate limiting (ADR-004 cost-DoS defense): max requests per principal per minute.
+    rate_limit_per_minute: int = Field(default=60)
+
 
 @lru_cache
 def get_settings() -> Settings:

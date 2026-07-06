@@ -25,6 +25,7 @@ from portfoliopilot.agents.chat.engine import ChatEngine
 from portfoliopilot.agents.prompts import PromptLibrary
 from portfoliopilot.agents.tools.registry import ToolContext
 from portfoliopilot.api.dependencies import (
+    enforce_rate_limit,
     get_chat_engine,
     get_prompt_library,
     get_session_store,
@@ -52,7 +53,7 @@ async def chat_page(request: Request) -> HTMLResponse:
     return _templates.TemplateResponse(request, "chat.html")
 
 
-@router.get("/chat/stream")
+@router.get("/chat/stream", dependencies=[Depends(enforce_rate_limit)])
 async def chat_stream(
     session: str,
     message: str,

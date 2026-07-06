@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from portfoliopilot.adapters.db.repository import (
@@ -29,6 +29,7 @@ from portfoliopilot.adapters.llm.logging import LoggingLLMProvider
 from portfoliopilot.adapters.observability.llm_tracing import TracingLLMProvider
 from portfoliopilot.adapters.quotes.fake import FakeQuoteProvider
 from portfoliopilot.adapters.quotes.yfinance_provider import YFinanceQuoteProvider
+from portfoliopilot.adapters.ratelimit import InMemoryRateLimiter
 from portfoliopilot.agents.chat.engine import ChatEngine
 from portfoliopilot.agents.prompts import PromptLibrary
 from portfoliopilot.agents.tools.portfolio_tools import (
@@ -36,7 +37,8 @@ from portfoliopilot.agents.tools.portfolio_tools import (
     build_default_registry,
 )
 from portfoliopilot.agents.tools.registry import ToolContext, ToolRegistry
-from portfoliopilot.config import DEMO_OWNER, get_settings
+from portfoliopilot.api.security import Principal, get_principal
+from portfoliopilot.config import get_settings
 from portfoliopilot.domain.llm import LLMProvider
 from portfoliopilot.domain.ports import (
     PortfolioRepository,
@@ -51,6 +53,8 @@ from portfoliopilot.domain.ports import (
 _registry = build_default_registry()
 _session_store = InMemorySessionStore()
 _prompt_library = PromptLibrary()
+# In-memory rate limiter for dev/tests; swap for RedisRateLimiter in multi-worker deploys.
+_rate_limiter = InMemoryRateLimiter()
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
@@ -94,13 +98,29 @@ def get_quote_provider() -> QuoteProvider:
     return YFinanceQuoteProvider()
 
 
-def get_current_owner() -> str:
-    """Return the current portfolio owner.
+def get_current_owner(principal: Principal = Depends(get_principal)) -> str:
+    """Return the current portfolio owner = the authenticated principal's subject.
 
-    Phase 1 is single-user demo mode, so this is a constant. Week C swaps this one
-    provider for the authenticated OIDC principal — routers stay untouched.
+    In demo mode `get_principal` auto-provisions the sandbox user, so this still returns
+    the demo owner — but it's now driven by the (optional) JWT, exactly the swap promised
+    in Step 5. Routers were never touched.
     """
-    return DEMO_OWNER
+    return principal.subject
+
+
+async def enforce_rate_limit(
+    principal: Principal = Depends(get_principal),
+) -> None:
+    """Reject a caller who exceeds the per-minute budget (ADR-004 cost-DoS defense)."""
+    settings = get_settings()
+    allowed = await _rate_limiter.allow(
+        f"user:{principal.subject}", limit=settings.rate_limit_per_minute, window_seconds=60
+    )
+    if not allowed:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded — slow down.",
+        )
 
 
 # --- Chat wiring (Step 10) ------------------------------------------------------------
