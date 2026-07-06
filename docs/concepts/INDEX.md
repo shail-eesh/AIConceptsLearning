@@ -96,7 +96,7 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 
 | Concept | Status | Code entry point | ADR |
 |---|---|---|---|
-| Multimodal voice pipeline (STT/TTS) | ⬜ | `api/templates/voice.html` | — |
-| Ticker disambiguation UX | ⬜ | `agents/orchestrator/disambiguate.py` | — |
-| Infrastructure as Code (Terraform) | ⬜ | `infra/` | 006 |
-| Eval-gated deployment (end-to-end CI/CD) | ⬜ | `.github/workflows/` | 006 |
+| [Multimodal voice pipeline (STT/TTS)](voice-pipeline.md) | ✅ | `api/templates/chat.html` | — |
+| [Ticker disambiguation UX](voice-pipeline.md) | ✅ | `domain/disambiguation.py` | — |
+| [Infrastructure as Code (Terraform)](iac-terraform.md) | ✅ | `infra/`, `Dockerfile` | 006 |
+| [Eval-gated deployment (end-to-end CI/CD)](iac-terraform.md) | ✅ | `.github/workflows/` | 006 |

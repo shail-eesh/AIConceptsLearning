@@ -31,10 +31,31 @@ from portfoliopilot.api.dependencies import (
     get_session_store,
     get_tool_context,
 )
+from portfoliopilot.domain.disambiguation import disambiguate, needs_disambiguation
 from portfoliopilot.domain.llm import Message, Role
 from portfoliopilot.domain.ports import SessionStore
 
 router = APIRouter(tags=["chat"])
+
+
+@router.get("/v1/disambiguate", tags=["voice"])
+async def disambiguate_ticker(name: str) -> dict[str, object]:
+    """Resolve a spoken/ambiguous company name to candidate NSE tickers (F7)."""
+    return {
+        "name": name,
+        "candidates": disambiguate(name),
+        "needs_disambiguation": needs_disambiguation(name),
+    }
+
+
+@router.post("/v1/demo/reset", tags=["demo"], dependencies=[Depends(enforce_rate_limit)])
+async def reset_demo() -> dict[str, str]:
+    """Re-seed the synthetic demo portfolio (the public 'reset demo data' button, F10)."""
+    from portfoliopilot.adapters.db.seed import seed
+
+    await seed()
+    return {"status": "reset"}
+
 
 _templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
 

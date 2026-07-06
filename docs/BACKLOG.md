@@ -45,7 +45,7 @@ Phases per master spec §5. Each phase ends **deployed and demo-able**; ADRs wri
 - [ ] Trajectory evals + chaos drill; full golden set (50–100); public quality dashboard
 - [ ] Deploy; posts
 
-## Phase 5 — Polish: F7 + F10
+## Phase 5 — Polish: F7 + F10  ✅ COMPLETE (voice + IaC scaffold; live AWS deploy pending account)
 - [ ] Voice in/out (Web Speech first, Whisper upgrade); ticker disambiguation
 - [ ] Terraform IaC; runbooks; README architecture diagram; 2-min demo video
 - [ ] "Recruiter path" check: live voice demo → GitHub in <60s

@@ -45,7 +45,11 @@
 
   <form onsubmit="return send(event)">
     <input id="input" autocomplete="off" placeholder="Ask about your portfolio…" autofocus />
+    <button type="button" id="mic" onclick="startVoice()" title="Speak">🎤</button>
     <button type="submit">Send</button>
+    <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#94a3b8;">
+      <input type="checkbox" id="speak" /> speak replies
+    </label>
   </form>
 
   <script>
@@ -86,10 +90,15 @@
       });
       es.addEventListener("final", (e) => {
         const d = JSON.parse(e.data);
-        bubble("bot", d.text || "(no answer)");
+        const text = d.text || "(no answer)";
+        bubble("bot", text);
         // Reasoning-trace footer: model, prompt version, tools used, cost, stop reason.
         const cost = d.cost_usd ? `$${Number(d.cost_usd).toFixed(4)}` : "$0";
         bubble("trace", `↳ ${meta.model || "?"} · ${meta.prompt || "?"} · ${nTools} tool(s) · ${cost} · ${d.stopped_reason || "completed"}`);
+        // Voice out (F7): read the reply aloud if enabled.
+        if (document.getElementById("speak").checked && window.speechSynthesis) {
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+        }
       });
       es.addEventListener("done", () => es.close());
       es.onerror = () => es.close();
@@ -99,6 +108,23 @@
     function resetChat() {
       localStorage.removeItem("pp_sid");
       location.reload();
+    }
+
+    // Voice in (F7): Web Speech API speech-to-text. Free, browser-native; the Whisper API
+    // is the documented upgrade for accents/quality. Fills the input and sends.
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert("Speech recognition isn't supported in this browser."); return; }
+      const rec = new SR();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+      document.getElementById("mic").textContent = "🔴";
+      rec.onresult = (ev) => {
+        input.value = ev.results[0][0].transcript;
+        send(new Event("submit"));
+      };
+      rec.onend = () => { document.getElementById("mic").textContent = "🎤"; };
+      rec.start();
     }
   </script>
 </body>

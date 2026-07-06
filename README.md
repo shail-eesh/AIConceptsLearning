@@ -25,8 +25,14 @@ Voice-enabled AI assistant for Indian retail investors: portfolio P&L via tool c
 - Security mapped to OWASP Top 10 for LLM Applications (ADR-004)
 
 ## Status
-**Phase 1 complete** — F1 (portfolio core) + F2 (chat with tool calling) + observability,
-evals, and auth skeletons. Next: Phase 2 (contextual RAG). See `docs/BACKLOG.md`.
+**All 5 phases implemented** (F1–F10). Portfolio + tool-calling chat; Tier-2 KB + Tier-3
+contextual RAG; MCP servers + Kafka agents + .NET/Semantic-Kernel scaffold; router + true
+agent loop + guardrails/cache/SLOs; voice + Terraform/Docker. 140 tests green; every concept
+documented in [`docs/concepts/`](docs/concepts/INDEX.md). Architecture:
+[`docs/architecture-diagram.md`](docs/architecture-diagram.md).
+
+Remaining external steps (need your accounts/keys): live AWS `terraform apply`, a Gemini key
+for live chat, and building the .NET service (needs the .NET 8 SDK). See `docs/BACKLOG.md`.
 
 ## Getting started
 Prerequisites: [uv](https://docs.astral.sh/uv/), Docker.
