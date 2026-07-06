@@ -45,6 +45,22 @@ services:
       timeout: 5s
       retries: 5
 
+  # --- Event backbone (opt-in). Start with:  docker compose --profile events up -d ---
+  # Redpanda is a Kafka-API-compatible broker (single binary, no ZooKeeper) — the dev
+  # stand-in for MSK/Kafka. Topics: documents.*, facts.extracted, chunks.embedded, news.raw,
+  # alerts, agent.runs.events (ARD §3). The Python watcher + .NET service share these.
+  redpanda:
+    image: redpandadata/redpanda:v24.2.7
+    profiles: ["events"]
+    command:
+      - redpanda start
+      - --smp 1
+      - --overprovisioned
+      - --kafka-addr PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://localhost:9092
+    ports:
+      - "9092:9092"
+
   # --- Observability stack (opt-in). Start with:  docker compose --profile obs up -d ---
   # Set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 to ship traces here (ADR-005).
   jaeger:

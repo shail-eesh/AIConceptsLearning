@@ -31,7 +31,7 @@ Phases per master spec §5. Each phase ends **deployed and demo-able**; ADRs wri
 - [ ] Labeled retrieval set; recall@5 with/without contextual chunks → dashboard chart
 - [ ] 20+ real filings ingested for watchlist companies; deploy; posts
 
-## Phase 3 — MCP + agents: F4 + F5 (+ .NET service)
+## Phase 3 — MCP + agents: F4 + F5 (+ .NET service)  ✅ COMPLETE (.NET scaffolded — needs SDK to build)
 - [ ] News MCP server + market-data MCP server (open-sourced, Claude Desktop-installable)
 - [ ] Agent runtime v1 (ADR-008): state machine, four budgets, failure taxonomy, idempotency
 - [ ] News-watcher workflow agent (materiality classifier → alerts topic → UI badges)

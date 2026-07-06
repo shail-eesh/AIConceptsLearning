@@ -68,15 +68,16 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 
 | Concept | Status | Code entry point | ADR |
 |---|---|---|---|
-| MCP protocol & third-party tool schema design | ⬜ | `mcp_servers/` | — |
-| Agent runtime as a persisted state machine | ⬜ | `agents/runtime/machine.py` | 008 |
-| Bounded autonomy — four budgets | ⬜ | `agents/runtime/budgets.py` | 008 |
-| Tool-failure taxonomy | ⬜ | `agents/runtime/errors.py` | 008 |
-| Idempotency keys & consumer dedupe | ⬜ | `agents/runtime/idempotency.py` | 008 |
-| Workflow vs. agent decision framework | ⬜ | `agents/watchers/` | 008 |
-| LLM-as-classifier at scale (materiality) | ⬜ | `agents/watchers/news.py` | 008 |
-| Semantic Kernel (.NET) polyglot service | ⬜ | `dotnet/CorpActionsWatcher/` | 001 |
-| Cross-language distributed tracing (Python→Kafka→.NET) | ⬜ | `dotnet/`, `adapters/events/` | 005 |
+| [MCP protocol & third-party tool schema design](mcp-servers.md) | ✅ | `mcp_servers/` | — |
+| [Agent runtime as a persisted state machine](agent-runtime-adr008.md) | ✅ | `agents/runtime/machine.py` | 008 |
+| [Bounded autonomy — four budgets](agent-runtime-adr008.md) | ✅ | `agents/runtime/budgets.py` | 008 |
+| [Tool-failure taxonomy](agent-runtime-adr008.md) | ✅ | `agents/runtime/errors.py` | 008 |
+| [Idempotency keys & consumer dedupe](agent-runtime-adr008.md) | ✅ | `agents/runtime/idempotency.py` | 008 |
+| [Workflow vs. agent decision framework](news-watcher-workflow.md) | ✅ | `agents/watchers/` | 008 |
+| [LLM-as-classifier at scale (materiality)](news-watcher-workflow.md) | ✅ | `agents/watchers/news.py` | 008 |
+| [Event-driven architecture & replayability](news-watcher-workflow.md) | ✅ | `adapters/eventbus.py` | 001 |
+| [Semantic Kernel (.NET) polyglot service](dotnet-semantic-kernel.md) | ✅ | `dotnet/CorpActionsWatcher/` | 001 |
+| [Cross-language distributed tracing (Python→Kafka→.NET)](dotnet-semantic-kernel.md) | ✅ | `dotnet/` | 005 |
 
 ## Phase 4 — Orchestration + hardening (F6 router + F8 guardrails/evals)
 

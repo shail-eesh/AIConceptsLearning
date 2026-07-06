@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <!--
+    Corporate-actions watcher (F5/F9) — the .NET citizen of this polyglot system.
+    A deliberate second language (ADR-001): proves 20-yr .NET depth transfers to AI, and
+    Semantic Kernel is the enterprise .NET AI standard. Shares Kafka topics with the Python
+    services and propagates OpenTelemetry trace context across the language boundary.
+
+    Build/run requires the .NET 8 SDK:  dotnet run --project dotnet/CorpActionsWatcher
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Same Kafka client family as Redpanda/Kafka in Compose. -->
+    <PackageReference Include="Confluent.Kafka" Version="2.5.3" />
+    <!-- Semantic Kernel: the .NET AI orchestration standard. -->
+    <PackageReference Include="Microsoft.SemanticKernel" Version="1.21.1" />
+    <!-- Cross-language distributed tracing to the same collector the Python side uses. -->
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.9.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.9.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>
