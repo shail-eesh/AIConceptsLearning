@@ -43,9 +43,15 @@ class Settings(BaseSettings):
     redis_url: str = Field(default="redis://localhost:6379/0")
 
     # LLM (used from Week B). Model tiering: small for routing/classification,
-    # large for synthesis (ADR-003).
-    llm_small_model: str = Field(default="claude-haiku-4-5-20251001")
-    llm_large_model: str = Field(default="claude-sonnet-5")
+    # large for synthesis (ADR-003). Defaults to Google Gemini via LiteLLM (free tier,
+    # ₹0 to run while learning). The `gemini/` prefix routes LiteLLM to Google AI Studio.
+    # Swapping to Anthropic later is just changing these strings + the api key.
+    llm_small_model: str = Field(default="gemini/gemini-2.5-flash-lite")
+    llm_large_model: str = Field(default="gemini/gemini-2.5-flash")
+    # LiteLLM reads the Gemini key for `gemini/*` models; we pass it explicitly so we
+    # never mutate global process env. Get a free key at https://aistudio.google.com.
+    google_api_key: str = Field(default="")
+    # Kept for the documented Anthropic drop-in path (prompt caching / MCP lessons).
     anthropic_api_key: str = Field(default="")
 
     app_env: str = Field(default="local")

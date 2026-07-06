@@ -30,9 +30,9 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [Fakes vs mocks in tests](repository-pattern-ports.md) | ✅ | `adapters/inmemory.py` | 006 |
 | [Third-party isolation & deterministic quotes](quote-provider-port.md) | ✅ | `adapters/quotes/` | 006 |
 | [FastAPI dependency injection & API versioning](fastapi-di-versioning.md) | ✅ | `api/routers/` | 001 |
-| LLM provider abstraction (LiteLLM behind a port) | ⬜ | `adapters/llm/` | 006 |
-| Model tiering (small vs large model) | ⬜ | `adapters/llm/` | 003 |
-| Cost/token logging as a first-class NFR | ⬜ | `adapters/llm/logging.py` | 005, 006 |
+| [LLM provider abstraction (LiteLLM behind a port)](llm-provider-abstraction.md) | ✅ | `adapters/llm/` | 006 |
+| [Model tiering (small vs large model)](llm-provider-abstraction.md) | ✅ | `adapters/llm/` | 003 |
+| [Cost/token logging as a first-class NFR](llm-provider-abstraction.md) | ✅ | `adapters/llm/logging.py` | 005, 006 |
 | Tool calling (function calling) | ⬜ | `agents/tools/registry.py` | 008 |
 | Least-privilege tool scopes | ⬜ | `agents/tools/registry.py` | 004 |
 | Structured outputs + bounded repair loop | ⬜ | `agents/chat/loop.py` | 008 |

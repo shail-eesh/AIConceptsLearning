@@ -30,6 +30,7 @@ dependencies = [
     "jinja2>=3.1",             # server-rendered HTMX templates
     "python-multipart>=0.0.12", # form posts from the HTMX UI
     "yfinance>=0.2.40",        # free, delayed market quotes (behind the QuoteProvider port)
+    "litellm>=1.55",           # vendor-neutral LLM access (behind our own LLMProvider port)
 ]
 
 [project.optional-dependencies]
