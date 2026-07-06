@@ -1,0 +1,101 @@
+# Concept Index — the learning map
+
+This is the spine of the project's **learning documentation system** (CLAUDE.md prime
+directive: *be able to defend every line in an interview*). Every non-trivial technical
+concept the codebase demonstrates gets one doc here, using the fixed template in
+[`_TEMPLATE.md`](_TEMPLATE.md).
+
+**How to use it**
+- Browsing to learn? Read the concept doc, then jump to the *Code entry point*.
+- Reading code and hit a `# CONCEPT: <name>` marker? Find that name below.
+- Every row links concept → code → governing ADR → the phase it lands in.
+
+**Status legend:** ⬜ planned · 🟡 in progress · ✅ implemented (doc + code exist)
+
+> The full curriculum is seeded up front so the whole learning arc is visible.
+> Rows flip to ✅ as each concept is actually built.
+
+## Phase 1 — Foundation (F1 portfolio core + F2 chat with tool calling)
+
+| Concept | Status | Code entry point | ADR |
+|---|---|---|---|
+| [Hexagonal architecture (ports & adapters)](hexagonal-architecture.md) | ✅ | `src/portfoliopilot/__init__.py` | 001, 006 |
+| [Python tooling: uv, ruff, mypy](python-tooling-uv-ruff-mypy.md) | ✅ | `pyproject.toml` | 006 |
+| [Docker Compose dev environment](docker-compose-dev-env.md) | ✅ | `docker-compose.yml` | 001 |
+| Pydantic v2 domain modeling | ⬜ | `domain/models.py` | 006 |
+| Property-based testing (hypothesis) | ⬜ | `tests/domain/test_pnl.py` | 006 |
+| Deterministic-first design (LLM never computes numbers) | ⬜ | `domain/pnl.py` | 002, 008 |
+| Repository pattern & ports as Protocols | ⬜ | `domain/ports.py` | 001 |
+| Database migrations (Alembic) | ⬜ | `migrations/` | 006 |
+| Fakes vs mocks in tests | ⬜ | `adapters/quotes/fake.py` | 006 |
+| FastAPI dependency injection & API versioning | ⬜ | `api/routers/` | 001 |
+| LLM provider abstraction (LiteLLM behind a port) | ⬜ | `adapters/llm/` | 006 |
+| Model tiering (small vs large model) | ⬜ | `adapters/llm/` | 003 |
+| Cost/token logging as a first-class NFR | ⬜ | `adapters/llm/logging.py` | 005, 006 |
+| Tool calling (function calling) | ⬜ | `agents/tools/registry.py` | 008 |
+| Least-privilege tool scopes | ⬜ | `agents/tools/registry.py` | 004 |
+| Structured outputs + bounded repair loop | ⬜ | `agents/chat/loop.py` | 008 |
+| SSE streaming | ⬜ | `api/routers/chat.py` | 003 |
+| Conversation memory (Redis-backed) | ⬜ | `adapters/session/` | — |
+| Prompt versioning (`/prompts`) | ⬜ | `prompts/` | 006 |
+| Prompt caching | ⬜ | `adapters/llm/` | 003, 007 |
+| HTMX streaming UI | ⬜ | `api/templates/` | — |
+| OpenTelemetry tracing | ⬜ | `adapters/observability/` | 005 |
+| Langfuse LLM telemetry | ⬜ | `adapters/observability/` | 005 |
+| Golden-set evals + eval-gated CI | ⬜ | `evals/`, `.github/workflows/ci.yml` | 006 |
+| OIDC / JWT auth (demo stub) | ⬜ | `api/auth.py` | 004 |
+| Rate limiting & cost-DoS defense | ⬜ | `api/middleware/` | 004 |
+
+## Phase 2 — Retrieval (F3: Tier-2 KB + contextual RAG)
+
+| Concept | Status | Code entry point | ADR |
+|---|---|---|---|
+| Event-driven architecture (Kafka/Redpanda) | ⬜ | `adapters/events/` | 001 |
+| Schema registry & backward-compatible evolution | ⬜ | `contracts/` | 006 |
+| PDF parsing & document handling | ⬜ | `agents/ingestion/parse.py` | — |
+| Prompt-injection defense at ingestion (data ≠ instructions) | ⬜ | `agents/ingestion/guard.py` | 004 |
+| LLM-as-extractor → Tier-2 knowledge base | ⬜ | `agents/ingestion/facts.py` | 002 |
+| Validation before state mutation | ⬜ | `domain/validation.py` | 008 |
+| Chunking strategies | ⬜ | `agents/ingestion/chunk.py` | 007 |
+| Anthropic Contextual Retrieval | ⬜ | `agents/ingestion/contextualize.py` | 007 |
+| Embeddings & pgvector HNSW index | ⬜ | `adapters/vectorstore/` | 003 |
+| Hybrid search (BM25 + vector, parallel) | ⬜ | `domain/retrieval/hybrid.py` | 003 |
+| Cross-encoder reranking (top-20 → top-5) | ⬜ | `adapters/rerank/` | 003 |
+| Grounded citations & out-of-corpus refusal | ⬜ | `agents/rag/synthesize.py` | 002, 004 |
+| Retrieval metrics (recall@k, measured before/after) | ⬜ | `evals/retrieval/` | 007 |
+
+## Phase 3 — MCP + agents (F4 MCP servers + F5 Kafka agents + .NET)
+
+| Concept | Status | Code entry point | ADR |
+|---|---|---|---|
+| MCP protocol & third-party tool schema design | ⬜ | `mcp_servers/` | — |
+| Agent runtime as a persisted state machine | ⬜ | `agents/runtime/machine.py` | 008 |
+| Bounded autonomy — four budgets | ⬜ | `agents/runtime/budgets.py` | 008 |
+| Tool-failure taxonomy | ⬜ | `agents/runtime/errors.py` | 008 |
+| Idempotency keys & consumer dedupe | ⬜ | `agents/runtime/idempotency.py` | 008 |
+| Workflow vs. agent decision framework | ⬜ | `agents/watchers/` | 008 |
+| LLM-as-classifier at scale (materiality) | ⬜ | `agents/watchers/news.py` | 008 |
+| Semantic Kernel (.NET) polyglot service | ⬜ | `dotnet/CorpActionsWatcher/` | 001 |
+| Cross-language distributed tracing (Python→Kafka→.NET) | ⬜ | `dotnet/`, `adapters/events/` | 005 |
+
+## Phase 4 — Orchestration + hardening (F6 router + F8 guardrails/evals)
+
+| Concept | Status | Code entry point | ADR |
+|---|---|---|---|
+| Router agent (intent → cheapest capable path) | ⬜ | `agents/orchestrator/router.py` | 002 |
+| Reasoning-trace panel (explainability UX) | ⬜ | `api/templates/trace.html` | 005 |
+| The one true agentic loop (multi-step research) | ⬜ | `agents/research/loop.py` | 008 |
+| Context-window management (compaction) | ⬜ | `agents/runtime/context.py` | 008 |
+| Advice-refusal & injection guardrails | ⬜ | `domain/guardrails/` | 004 |
+| Semantic cache (epoch-keyed, TTL by data class) | ⬜ | `adapters/cache/semantic.py` | 003 |
+| Latency engineering & SLOs | ⬜ | `adapters/observability/slo.py` | 003, 005 |
+| Trajectory evals & chaos drills | ⬜ | `evals/trajectory/` | 008 |
+
+## Phase 5 — Polish (F7 voice + F10 hosting/IaC)
+
+| Concept | Status | Code entry point | ADR |
+|---|---|---|---|
+| Multimodal voice pipeline (STT/TTS) | ⬜ | `api/templates/voice.html` | — |
+| Ticker disambiguation UX | ⬜ | `agents/orchestrator/disambiguate.py` | — |
+| Infrastructure as Code (Terraform) | ⬜ | `infra/` | 006 |
+| Eval-gated deployment (end-to-end CI/CD) | ⬜ | `.github/workflows/` | 006 |

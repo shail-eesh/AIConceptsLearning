@@ -1,0 +1,45 @@
+# docker-compose.yml — one-command local dev environment.
+#
+# CONCEPT: reproducible dev infrastructure (see docs/concepts/docker-compose-dev-env.md)
+# WHY: "a recruiter-engineer can run the whole system locally in 5 minutes"
+#      (master spec §2). Every backing service the app needs runs here so there is
+#      no "works on my machine" — the same Postgres/Redis versions everywhere.
+#
+# Phase 1 needs only Postgres + Redis. We already use the pgvector image (not plain
+# postgres:16) so Phase 2's RAG vectors need zero infra change — just a migration
+# that runs `CREATE EXTENSION vector`. Kafka/MinIO/Grafana are added in later phases.
+
+services:
+  postgres:
+    # pgvector/pgvector bundles Postgres 16 + the vector extension.
+    # WHY now: ADR-002 keeps relational data and vectors in ONE database. Choosing
+    # this image up front avoids a disruptive swap when Tier-3 RAG lands (Phase 2).
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: pilot
+      POSTGRES_PASSWORD: pilot
+      POSTGRES_DB: portfoliopilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # App/migrations should wait until Postgres actually accepts connections.
+      test: ["CMD-SHELL", "pg_isready -U pilot -d portfoliopilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    # Session state now; exact + semantic cache and rate limiting later (ADR-003).
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

@@ -1,0 +1,31 @@
+# PortfolioPilot — AI Portfolio Assistant (learning project, enterprise-grade)
+
+Voice-enabled AI assistant for Indian retail investors: portfolio P&L via tool calling, autonomous news/corporate-action watch agents on Kafka, and cited answers from real AGM filings via contextual RAG. Built in public by a 20-yr .NET/fintech architect learning GenAI engineering — every architectural decision documented with pros/cons.
+
+> ⚠️ Demo system: synthetic portfolio, free delayed data, **no investment advice** (guardrail-enforced).
+
+## Documentation map
+| Doc | Purpose |
+|---|---|
+| `PortfolioPilot_Project_Spec.md` | Master spec: features F1–F10, ADR summaries, stack, build order |
+| `docs/PRD.md` | Product requirements |
+| `docs/ARD.md` | Architecture reference (components, flows, quality attributes) |
+| `docs/adr/` | Architecture Decision Records 001–008 |
+| `docs/BACKLOG.md` | Phase plan & current tasks |
+| `CLAUDE.md` | Working agreement & hard rules for AI-assisted development |
+| `Month1_Study_Plan.md` / `AI_Career_Roadmap_Shailesh.md` | Learning plan behind the project |
+
+## Highlights (what this project demonstrates)
+- Three-tier retrieval: deterministic tools / curated knowledge base / RAG — right tool per data shape (ADR-002)
+- Anthropic Contextual Retrieval with measured before/after recall (ADR-007)
+- Agents as bounded state machines with a tool-failure taxonomy — not while-loops (ADR-008)
+- Own open-source MCP servers (news, market data) installable in Claude Desktop (F4)
+- Event-driven autonomous agents on Kafka, incl. a .NET 8 + Semantic Kernel service with cross-language tracing (F5)
+- Eval-gated CI, versioned prompts, public quality/cost dashboards (ADR-005/006)
+- Security mapped to OWASP Top 10 for LLM Applications (ADR-004)
+
+## Status
+Phase 1 in progress (portfolio core + chat with tool calling + observability skeleton). See `docs/BACKLOG.md`.
+
+## Getting started
+_To be filled in Phase 1: `docker compose up`, `uv sync`, env template, run instructions._
