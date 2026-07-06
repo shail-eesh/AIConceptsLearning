@@ -35,7 +35,7 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [Cost/token logging as a first-class NFR](llm-provider-abstraction.md) | ✅ | `adapters/llm/logging.py` | 005, 006 |
 | [Tool calling (function calling)](tool-registry-scopes.md) | ✅ | `agents/tools/registry.py` | 008 |
 | [Least-privilege tool scopes](tool-registry-scopes.md) | ✅ | `agents/tools/registry.py` | 004 |
-| Structured outputs + bounded repair loop | ⬜ | `agents/chat/loop.py` | 008 |
+| [Structured outputs + bounded repair loop](chat-tool-loop.md) | ✅ | `agents/chat/engine.py` | 008 |
 | SSE streaming | ⬜ | `api/routers/chat.py` | 003 |
 | Conversation memory (Redis-backed) | ⬜ | `adapters/session/` | — |
 | Prompt versioning (`/prompts`) | ⬜ | `prompts/` | 006 |

@@ -1,0 +1,146 @@
+"""The chat tool-calling loop.
+
+CONCEPT: function-calling loop + bounded repair (see docs/concepts/chat-tool-loop.md)
+
+Flow per turn:
+  1. Send the conversation (+ allowed tool schemas) to the model.
+  2. If the model returns tool calls, run each through the registry, append the results as
+     `tool` messages (observations), and loop.
+  3. If the model returns plain text, that's the final answer — return it.
+
+Two ADR-008 rules are enforced here (a preview of the full agent runtime in Phase 3):
+  * **Bounded loop (§2):** at most `max_iterations` model rounds. On exhaustion we return a
+    *partial answer with an explanation*, never a silent hang or crash.
+  * **Errors as observations (§3):** a `ToolArgsError` (bad model arguments) or
+    `ToolPermissionError` (disallowed tool) is serialized back to the model as the tool's
+    result, so it can re-plan/repair — instead of raising. These are "errors the LLM should
+    reason about", distinct from errors the runtime must handle.
+
+Streaming to the browser is layered on at the SSE endpoint (Step 10); the engine itself
+returns a complete `ChatResult` plus the tool-invocation trace (fuel for the reasoning
+panel and for tests).
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any
+
+from portfoliopilot.agents.tools.registry import (
+    ToolArgsError,
+    ToolContext,
+    ToolPermissionError,
+    ToolRegistry,
+    ToolScope,
+)
+from portfoliopilot.domain.llm import LLMProvider, Message, Role
+
+_PARTIAL_ANSWER = (
+    "I couldn't fully complete this within my step budget. Here's the information I was "
+    "able to gather so far — please try rephrasing or narrowing the question."
+)
+
+
+@dataclass(frozen=True)
+class ToolInvocation:
+    """A record of one tool call — for the reasoning-trace panel and for test assertions."""
+
+    name: str
+    arguments: dict[str, Any]
+    result: str
+    error: str | None = None
+
+
+@dataclass
+class ChatResult:
+    final_text: str
+    invocations: list[ToolInvocation] = field(default_factory=list)
+    stopped_reason: str = "completed"  # "completed" | "max_iterations"
+    total_cost_usd: Decimal = Decimal("0")
+
+
+class ChatEngine:
+    """Runs the bounded tool-calling loop for one user turn."""
+
+    def __init__(
+        self,
+        llm: LLMProvider,
+        registry: ToolRegistry,
+        *,
+        model: str,
+        allowed_scopes: set[ToolScope],
+        max_iterations: int = 6,
+        max_tokens: int = 1024,
+    ) -> None:
+        self._llm = llm
+        self._registry = registry
+        self._model = model
+        self._allowed = allowed_scopes
+        self._max_iterations = max_iterations
+        self._max_tokens = max_tokens
+
+    async def run(self, messages: list[Message], ctx: ToolContext) -> ChatResult:
+        """Drive the loop until a final answer or the iteration budget is exhausted.
+
+        `messages` is the full conversation so far (system + history + latest user turn);
+        the caller owns memory. We copy it so the caller's list isn't mutated.
+        """
+        convo = list(messages)
+        specs = self._registry.specs(self._allowed)
+        invocations: list[ToolInvocation] = []
+        total_cost = Decimal("0")
+
+        for _ in range(self._max_iterations):
+            response = await self._llm.complete(
+                convo, model=self._model, tools=specs, max_tokens=self._max_tokens
+            )
+            total_cost += response.usage.cost_usd
+            assistant = response.message
+            convo.append(assistant)
+
+            # No tool calls => the model produced its final answer.
+            if not assistant.tool_calls:
+                return ChatResult(
+                    final_text=assistant.content or "",
+                    invocations=invocations,
+                    stopped_reason="completed",
+                    total_cost_usd=total_cost,
+                )
+
+            # Execute each requested tool; append each result as an observation.
+            for call in assistant.tool_calls:
+                result_json, error = await self._invoke_tool(call.name, call.arguments, ctx)
+                invocations.append(ToolInvocation(call.name, call.arguments, result_json, error))
+                convo.append(
+                    Message(
+                        role=Role.TOOL,
+                        content=result_json,
+                        tool_call_id=call.id,
+                        name=call.name,
+                    )
+                )
+
+        # Budget exhausted — return a partial answer with an explanation, not a crash.
+        return ChatResult(
+            final_text=_PARTIAL_ANSWER,
+            invocations=invocations,
+            stopped_reason="max_iterations",
+            total_cost_usd=total_cost,
+        )
+
+    async def _invoke_tool(
+        self, name: str, arguments: dict[str, Any], ctx: ToolContext
+    ) -> tuple[str, str | None]:
+        """Run a tool; on a recoverable error, return it as JSON for the model to see.
+
+        Returns (result_json, error_message_or_None). ToolArgsError/ToolPermissionError are
+        turned into observations (the model can re-plan); anything else is unexpected and
+        propagates.
+        """
+        try:
+            return await self._registry.invoke(name, arguments, ctx, allowed=self._allowed), None
+        except (ToolArgsError, ToolPermissionError) as exc:
+            # Feed the error back to the model as the tool's result (ADR-008 §3).
+            return json.dumps({"error": str(exc)}), str(exc)
