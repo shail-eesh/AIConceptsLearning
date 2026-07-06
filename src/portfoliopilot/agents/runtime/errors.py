@@ -9,7 +9,7 @@ the **runtime must handle**. Most tutorial agents get this wrong with a blanket 
 | Class            | Example                    | Policy                                          |
 |------------------|----------------------------|-------------------------------------------------|
 | Transient        | network timeout, 429       | retry w/ backoff+jitter (max 3); circuit breaker |
-| Permanent        | 404, invalid ticker        | no retry — feed back to the LLM as an observation |
+| Permanent        | 404, invalid ticker        | no retry — feed to the LLM as an observation    |
 | ModelOutput      | invalid JSON/schema        | bounded repair (max 2), then fallback           |
 | Guardrail        | advice request, injection  | refuse gracefully, log, no retry                |
 | Budget/System    | cost cap, circuit open     | degrade (smaller model / cache-only), notify    |
