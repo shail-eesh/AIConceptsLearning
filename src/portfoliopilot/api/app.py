@@ -21,7 +21,7 @@ from portfoliopilot.adapters.observability.tracing import (
     instrument_sqlalchemy,
 )
 from portfoliopilot.api import security
-from portfoliopilot.api.routers import ask, chat, pnl, portfolio, watchlist
+from portfoliopilot.api.routers import agent_admin, ask, chat, pnl, portfolio, watchlist
 
 
 @asynccontextmanager
@@ -61,6 +61,7 @@ def create_app() -> FastAPI:
     app.include_router(watchlist.router)
     app.include_router(pnl.router)
     app.include_router(ask.router)
+    app.include_router(agent_admin.router)
 
     # Auto-span every HTTP request (ADR-005). Safe no-op export when no collector is set.
     instrument_fastapi(app)

@@ -42,7 +42,7 @@ The builder must understand and be able to defend every line in interviews. Ther
 - **Phase 1 (F1+F2):** hexagonal layout; pure domain models (Decimal money) + deterministic P&L (property-tested); Postgres repo + Alembic + seed; QuoteProvider; LLMProvider port (LiteLLM, Gemini default) + cost logging; tool registry (least-privilege scopes); bounded chat loop; versioned prompts; SSE chat UI + memory; OTel tracing; golden evals + eval-gated CI; JWT auth + rate limiting.
 - **Phase 2 (F3):** Tier-2 facts KB + Tier-3 contextual RAG (chunk → ADR-007 contextualize → embed → pgvector HNSW); hybrid search (BM25+vector+RRF) + rerank + cited synthesis + refusal; recall@k; `/v1/ask`.
 - **Phase 3 (F4+F5):** ADR-008 agent runtime (state machine, 4 budgets, failure taxonomy, idempotency); news-watcher workflow + materiality classifier + event bus; 2 MCP servers; .NET/Semantic-Kernel watcher scaffold (cross-language OTel).
-- **Phase 4 (F6+F8):** router (route by data shape); true agentic research loop + trajectory evals/chaos; guardrails; semantic cache; latency SLOs; reasoning-trace panel.
+- **Phase 4 (F6+F8):** router (route by data shape); true agentic research loop + trajectory evals/chaos; guardrails; semantic cache; latency SLOs; reasoning-trace panel; agent harness (checkpoint/resume/replay via `agent_runs`, HITL approvals + place_order → ESCALATED).
 - **Phase 5 (F7+F10):** Web Speech voice + ticker disambiguation; Terraform + Dockerfile; architecture diagram.
 
 **Dev:** DB/Redis on host ports 5433/6380; Kafka/Jaeger under compose profiles `events`/`obs`. **Provider:** Gemini 2.5 Flash (free) via LiteLLM — set `GOOGLE_API_KEY` for live LLM, or `USE_FAKE_QUOTES=true`/`USE_FAKE_EMBEDDINGS=true` for a fully offline demo.

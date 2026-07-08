@@ -91,6 +91,8 @@ concept the codebase demonstrates gets one doc here, using the fixed template in
 | [Semantic cache (epoch-keyed, TTL by data class)](guardrails-semantic-cache.md) | ✅ | `adapters/cache/semantic.py` | 003 |
 | [Latency engineering & SLOs](guardrails-semantic-cache.md) | ✅ | `adapters/observability/slo.py` | 003, 005 |
 | [Trajectory evals & chaos drills](agent-runtime-adr008.md) | ✅ | `tests/agents/test_research_agent.py` | 008 |
+| [Agent harness: checkpoint / resume / replay](agent-harness-loop-engineering.md) | ✅ | `agents/runtime/store.py`, `agents/orchestrator/research.py` | 008 |
+| [Human-in-the-loop approvals (ESCALATED)](agent-harness-loop-engineering.md) | ✅ | `agents/runtime/approvals.py`, `api/routers/agent_admin.py` | 008 |
 
 ## Phase 5 — Polish (F7 voice + F10 hosting/IaC)
 

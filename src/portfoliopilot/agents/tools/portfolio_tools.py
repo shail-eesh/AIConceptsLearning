@@ -8,10 +8,12 @@ in these results come from `domain/pnl.py` and the repositories — **never** fr
 
 from __future__ import annotations
 
-from typing import Any
+from decimal import Decimal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from portfoliopilot.agents.runtime.approvals import OrderDraft, default_approval_queue
 from portfoliopilot.agents.tools.registry import (
     Tool,
     ToolContext,
@@ -40,6 +42,12 @@ class ComputePnLArgs(BaseModel):
 
 class GetWatchlistArgs(BaseModel):
     name: str = Field(default="My Watchlist", description="Watchlist name.")
+
+
+class PlaceOrderArgs(BaseModel):
+    ticker: str = Field(description="NSE ticker, e.g. 'TCS'.")
+    side: Literal["buy", "sell"] = Field(description="Order side.")
+    quantity: Decimal = Field(gt=0, description="Number of shares (must be positive).")
 
 
 # --- Handlers ------------------------------------------------------------------------
@@ -78,6 +86,23 @@ async def _get_watchlist(args: BaseModel, ctx: ToolContext) -> Any:
     if watchlist is None:
         return {"found": False, "name": args.name}
     return {"found": True, **watchlist.model_dump(mode="json")}
+
+
+async def _place_order(args: BaseModel, ctx: ToolContext) -> Any:
+    """The HITL demo tool (ADR-008 §4): NEVER executes — always routes to human approval.
+
+    The args were already schema-validated by the registry; OrderDraft re-validates as the
+    deterministic gate before anything is even queued. The returned status marker is what
+    the research agent's harness detects to move the run to ESCALATED.
+    """
+    assert isinstance(args, PlaceOrderArgs)
+    draft = OrderDraft(ticker=args.ticker.upper(), side=args.side, quantity=args.quantity)
+    approval = default_approval_queue.submit(draft)
+    return {
+        "status": "requires_approval",
+        "approval_id": approval.approval_id,
+        "message": "Order queued for human approval — it will not execute until approved.",
+    }
 
 
 # --- Registry builder ----------------------------------------------------------------
@@ -123,6 +148,21 @@ def build_default_registry() -> ToolRegistry:
             scope=ToolScope.PORTFOLIO_READ,
             args_model=GetWatchlistArgs,
             handler=_get_watchlist,
+        )
+    )
+    registry.register(
+        Tool(
+            name="place_order",
+            description=(
+                "Request a (mock) buy/sell order. The order is NEVER executed directly — it "
+                "is queued for human approval (human-in-the-loop)."
+            ),
+            # portfolio:write is NOT in CHAT_ALLOWED_SCOPES: the chat assistant literally
+            # cannot reach this tool (ADR-004 least privilege); only an agent explicitly
+            # granted the write scope can even see it — and then it still only queues.
+            scope=ToolScope.PORTFOLIO_WRITE,
+            args_model=PlaceOrderArgs,
+            handler=_place_order,
         )
     )
     return registry
