@@ -1,0 +1,16 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# Generated media: narration comes from AI Awaaz (re-downloadable via the manifest
+# within 24h, or regenerable), and rendered episodes are multi-hundred-MB files.
+public/*/audio/
+*.mp4
+
+# Signed, expiring AI Awaaz download links (account-specific): keep local.
+# audio-ids.tsv (beat id → AI Awaaz history id) is committed instead.
+episodes/*/audio-manifest.tsv

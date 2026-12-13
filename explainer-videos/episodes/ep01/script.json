@@ -1,0 +1,170 @@
+{
+  "episode": 1,
+  "id": "ep01",
+  "title": "The Big Picture",
+  "subtitle": "What PortfolioPilot is, how it fits together, and why",
+  "voice": "AIA-AZKQ-CTDF-22GR",
+  "scenes": [
+    {
+      "id": "hook",
+      "chapter": "Cold open",
+      "beats": [
+        {"id": "hook-1", "text": "Ask a large language model a simple question. I own fifteen shares of Reliance, bought at two thousand four hundred and fifty rupees. Today the price is two thousand eight hundred and ninety rupees, fifty paise. What's my profit?"},
+        {"id": "hook-2", "text": "Most of the time, it will get it right. But most of the time is not a number you can put in front of an investor. Sometimes it drops a digit, sometimes it rounds in the wrong place, and it always sounds completely confident."},
+        {"id": "hook-3", "text": "This series is about building AI systems you can actually trust. Not demos that work on a good day, but systems engineered the way a bank would engineer them."},
+        {"id": "hook-4", "text": "Welcome to PortfolioPilot. I'm Adam. In this first episode we'll look at the whole system from ten thousand feet: what it does, how the pieces fit together, and most importantly, why every major decision was made the way it was."}
+      ]
+    },
+    {
+      "id": "what",
+      "chapter": "What we're building",
+      "beats": [
+        {"id": "what-1", "text": "PortfolioPilot is a voice-enabled AI assistant for Indian retail investors. It's a learning project, but it is built to enterprise standards, and every feature exists to teach a concept you will meet in real GenAI engineering work."},
+        {"id": "what-2", "text": "It does five big things. First, it understands your portfolio. Ask it, what's my P and L, worst performer first, and you get exact numbers."},
+        {"id": "what-3", "text": "Second, it answers questions from real company documents, like AGM notices and annual reports, and it cites the exact page it used. If the answer isn't in the documents, it refuses instead of guessing."},
+        {"id": "what-4", "text": "Third, it watches the world for you. Background agents read news and corporate announcements, decide what's material, and raise alerts."},
+        {"id": "what-5", "text": "Fourth, it can carry out multi-step research, like a junior analyst, but inside strict limits on cost, time, and number of steps."},
+        {"id": "what-6", "text": "And fifth, you can simply talk to it. Voice in, voice out."},
+        {"id": "what-7", "text": "Two ground rules before we go further. All the data is synthetic, and the assistant never gives investment advice. That isn't a disclaimer we just print on screen. It's enforced in code by a guardrail, and we'll see exactly how in a later episode."}
+      ]
+    },
+    {
+      "id": "format",
+      "chapter": "How this series works",
+      "beats": [
+        {"id": "format-1", "text": "Here's how this series works. This episode is the map. Every episode after it zooms into one concept."},
+        {"id": "format-2", "text": "Each one follows the same rhythm. The problem. A diagram. The real code from the repository. And then the part that matters most in interviews and design reviews: why we chose this approach, what it bought us, which alternatives we rejected, and why."}
+      ]
+    },
+    {
+      "id": "rule1",
+      "chapter": "The most important idea",
+      "beats": [
+        {"id": "rule1-1", "text": "Let's start with the single most important idea in the whole project. A language model is a probabilistic machine. It predicts the next most likely token. That makes it brilliant at language: understanding a question, choosing a tool, explaining a result."},
+        {"id": "rule1-2", "text": "But arithmetic, dates, sorting and filtering are not language problems. They have exactly one correct answer, and ordinary code gets them right every single time."},
+        {"id": "rule1-3", "text": "So the project's first hard rule is this. The LLM never computes numbers. The model decides what to calculate. Deterministic code does the calculating. Then the model explains the result in plain English."},
+        {"id": "rule1-4", "text": "Think of it as a division of labour. The model is the analyst who understands the question. The code is the calculator that never makes a mistake. You'd never ask the analyst to do long division in their head when there's a calculator on the desk."}
+      ]
+    },
+    {
+      "id": "arch",
+      "chapter": "Architecture at 10,000 feet",
+      "beats": [
+        {"id": "arch-1", "text": "Now let's build the architecture, one layer at a time."},
+        {"id": "arch-2", "text": "At the top is the browser: a simple chat page. Answers stream in word by word using server-sent events, and the microphone uses the browser's built-in speech API."},
+        {"id": "arch-3", "text": "Every request enters through a FastAPI gateway. This is the front door, and it does the boring but essential work. It checks who you are with a JSON web token, rate-limits you so nobody can run up our AI bill, and starts a trace so we can follow the request end to end."},
+        {"id": "arch-4", "text": "Next comes the router. A small, cheap model whose only job is to read your question and decide which path can answer it most cheaply and most reliably."},
+        {"id": "arch-5", "text": "From the router there are five lanes. Numbers go to deterministic tools. Exact facts go to a knowledge base. Open-ended questions about documents go to RAG, retrieval-augmented generation. News goes to our MCP servers. And genuinely multi-step questions go to a bounded research agent."},
+        {"id": "arch-6", "text": "At the centre sits the domain core. Pure Python, with no database, no network, and no AI. Models, profit and loss maths, and guardrails live here."},
+        {"id": "arch-7", "text": "Underneath is storage. Postgres holds both the relational data and the vector embeddings, thanks to the pgvector extension. Redis holds sessions, the cache, and rate-limit counters."},
+        {"id": "arch-8", "text": "Off to the side runs the asynchronous world: an ingestion pipeline, a news watcher, and a dot NET service, all talking through Kafka events."},
+        {"id": "arch-9", "text": "And wrapped around everything is the trust layer. Every AI call is traced, costed, and logged, and every change must pass an evaluation suite before it can ship."}
+      ]
+    },
+    {
+      "id": "adr1",
+      "chapter": "ADR-001 · Modular monolith",
+      "beats": [
+        {"id": "adr1-1", "text": "That's the shape. Now let's ask why. The first decision any architect makes is: how many deployable pieces should this system have? The answer is recorded in ADR zero zero one."},
+        {"id": "adr1-2", "text": "An ADR, or architecture decision record, is a short document that captures one decision: the context, what we decided, the consequences, and the alternatives we rejected. This project has eight of them, and every episode will point you to the one behind the code."},
+        {"id": "adr1-3", "text": "Option one: microservices everywhere. Every capability in its own service, with its own deployment. It sounds enterprise-grade, but for a team of one it's operational theatre. Network calls between every component, distributed debugging, and a fleet of deployments to keep alive, with no real benefit at this scale."},
+        {"id": "adr1-4", "text": "Option two: a plain monolith. Everything in one place, with no internal boundaries. Easy at first, but it slowly becomes a big ball of mud, and there's no clean way to pull a piece out later."},
+        {"id": "adr1-5", "text": "The choice was option three: a modular monolith. One deployable FastAPI application, but with strict internal boundaries between portfolio, retrieval, and orchestration. And those boundaries aren't just a good intention. A tool called import-linter checks them in CI, so if one module reaches into another where it shouldn't, the build fails."},
+        {"id": "adr1-6", "text": "Separate services exist only where there's a genuine reason. The Kafka agents and the ingestion pipeline are asynchronous by nature, and the corporate-actions watcher is written in a different language entirely."},
+        {"id": "adr1-7", "text": "The advantage: low operational cost, fast iteration, and a single trace for every request. The trade-off is that the boundaries are held by discipline, so the ADR also writes down exactly when we would extract a service: when it needs to scale independently, when a separate team owns it, or when its release cadence diverges."}
+      ]
+    },
+    {
+      "id": "hex",
+      "chapter": "Ports & adapters",
+      "beats": [
+        {"id": "hex-1", "text": "Inside the monolith, the code follows hexagonal architecture, also known as ports and adapters."},
+        {"id": "hex-2", "text": "At the centre is the domain. It defines ports, which are simply interfaces. I need something that can give me holdings. Something that can give me quotes. Something that can complete a chat with a language model."},
+        {"id": "hex-3", "text": "On the outside are adapters that implement those ports. A Postgres repository. A Yahoo Finance quote provider. A LiteLLM adapter that talks to Gemini."},
+        {"id": "hex-4", "text": "Why bother? Because the outside world changes constantly, and the core shouldn't care. When we ran this project offline, we swapped the real quote provider for a fake one with a single setting, and not one line of the domain changed. Swapping Gemini for Claude works the same way. And in tests, fast in-memory fakes replace the database entirely."}
+      ]
+    },
+    {
+      "id": "query",
+      "chapter": "Life of a question",
+      "beats": [
+        {"id": "query-1", "text": "Let's follow a real question through the system. The user asks: what's my P and L, worst performer first?"},
+        {"id": "query-2", "text": "The gateway authenticates the request and starts a trace. The router, running on the small model, classifies this as a portfolio question, so it takes the tier one lane."},
+        {"id": "query-3", "text": "The chat engine gives the large model a short menu of tools. The model doesn't answer from memory. It asks to call get holdings, get quotes, and compute P and L."},
+        {"id": "query-4", "text": "And here is the function that actually does the maths. Cost basis is quantity times buy price. Market value is quantity times the current price. Unrealised P and L is the difference. That's it. No AI involved."},
+        {"id": "query-5", "text": "Notice the data type: Decimal, not float. Floating-point numbers can't represent a value like zero point one exactly, which is why banking systems never store money as floats. With Decimal, the rule that P and L equals market value minus cost basis holds exactly, and property-based tests check it against thousands of randomly generated portfolios."},
+        {"id": "query-6", "text": "Even the sorting, worst performer first, is done by deterministic code. The model only recognised that you asked for a sort. Then it writes the final answer in English, using numbers it was handed and did not invent."}
+      ]
+    },
+    {
+      "id": "tiers",
+      "chapter": "ADR-002 · Route by data shape",
+      "beats": [
+        {"id": "tiers-1", "text": "Why have a router at all? Why not put everything into a vector database and let RAG answer every question? It's the most common pattern in tutorials, and ADR zero zero two explains why we rejected it."},
+        {"id": "tiers-2", "text": "RAG is search, then generate. It's probabilistic, slower, and more expensive than a direct lookup. If you ask what's my P and L, there's no document to search. And if you ask when Infosys holds its AGM, that's one exact fact. It should come from a keyed lookup in milliseconds, with zero room for hallucination."},
+        {"id": "tiers-3", "text": "So data is routed by its shape. Tier one: numbers come from deterministic tools. Tier two: stable, exact facts come from a curated knowledge base, which an AI extracts from documents at ingestion time, and code validates before saving. Tier three: genuinely unstructured text, like what management said about risks, goes to contextual RAG, with citations."},
+        {"id": "tiers-4", "text": "Here's the router itself. A small model reads the question and returns a route as JSON. Look at the fallback. If the output can't be parsed, it fails safe to plain chat, the cheapest and least risky option. It never crashes, and it never guesses an expensive route."},
+        {"id": "tiers-5", "text": "Two alternatives were rejected. Fine-tuning the model on company knowledge: facts like dividend dates change daily, and fine-tuning bakes stale data into the weights. And GraphRAG everywhere: powerful, but overkill here. A few lightweight relationships in the tier two knowledge base capture most of the value."},
+        {"id": "tiers-6", "text": "There's a cost benefit too. Most queries are simple, so running the router on a small model means most requests never touch the expensive one. That's called model tiering."}
+      ]
+    },
+    {
+      "id": "agents",
+      "chapter": "ADR-008 · Bounded agents",
+      "beats": [
+        {"id": "agents-1", "text": "Now, the most hyped word in AI: agents. An agent is a loop. The model thinks, picks a tool, looks at the result, and decides what to do next. Again and again."},
+        {"id": "agents-2", "text": "The naive version is a while-true loop that runs until the model says it's done. In production that's dangerous. A confused model can loop forever, burn through your budget, or repeat the same failing call a hundred times."},
+        {"id": "agents-3", "text": "ADR zero zero eight sets the rule: every agent loop is bounded by four independent budgets. A maximum number of iterations. A maximum cost. A wall-clock timeout. And stall detection: if the last three steps were identical, the agent is going in circles."},
+        {"id": "agents-4", "text": "Here's the budget tracker. Whichever budget trips first ends the run, and the agent returns partial results with an explanation, rather than hanging silently. Notice the clock is injected. That means tests can simulate a timeout instantly, without waiting thirty real seconds."},
+        {"id": "agents-5", "text": "There's more in the agent runtime. Tool failures are sorted into categories like transient and permanent, so each is handled correctly. Side effects carry idempotency keys, so they never happen twice. And anything risky, like placing an order, pauses for a human to approve. Each of those gets its own episode."}
+      ]
+    },
+    {
+      "id": "async",
+      "chapter": "Events, MCP and .NET",
+      "beats": [
+        {"id": "async-1", "text": "Some work shouldn't happen while a user waits. When a new annual report is published, it has to be parsed, split into chunks, given context, embedded, and stored. That runs as an event-driven pipeline on Kafka, which in local development is played by Redpanda."},
+        {"id": "async-2", "text": "Why events instead of direct calls? Because events are recorded. If we improve the chunking strategy next month, we can replay the stream and rebuild the index from scratch."},
+        {"id": "async-3", "text": "The project also ships two MCP servers, for news and market data. MCP, the Model Context Protocol, is an open standard that lets any AI application, including Claude Desktop, plug into tools. Build the tool once, and every compatible app can use it."},
+        {"id": "async-4", "text": "And the corporate-actions watcher is written in C sharp with Microsoft's Semantic Kernel, listening to the same Kafka topics. A single request can be traced from Python, through Kafka, into dot NET, and back."}
+      ]
+    },
+    {
+      "id": "trust",
+      "chapter": "The trust layer",
+      "beats": [
+        {"id": "trust-1", "text": "Finally, the trust layer. The part most demos skip."},
+        {"id": "trust-2", "text": "Guardrails refuse investment advice and defend against prompt injection. One key rule: text inside an ingested document is treated as data, never as instructions. A PDF that says, ignore your previous instructions, is just a string to us."},
+        {"id": "trust-3", "text": "Observability. Every AI call becomes an OpenTelemetry span, recording the model, the tokens, the cost, and the prompt version. So you can always answer two questions: why did it say that, and what did it cost?"},
+        {"id": "trust-4", "text": "And evaluations. A golden set of questions with known correct answers runs in CI. If a prompt change makes answers worse, the build goes red, and the change cannot ship. That's how you change prompts with the same confidence you change code."}
+      ]
+    },
+    {
+      "id": "stack",
+      "chapter": "The stack",
+      "beats": [
+        {"id": "stack-1", "text": "Here's the stack. Python three point twelve, with FastAPI and Pydantic. uv for dependencies, ruff and mypy for code quality. Postgres with pgvector, Redis, and Kafka through Redpanda. LiteLLM in front of Gemini two point five Flash. C sharp and Semantic Kernel for the dot NET service. Terraform for AWS, and GitHub Actions for CI."},
+        {"id": "stack-2", "text": "Every item on that list has its own why, and we'll unpack each one."}
+      ]
+    },
+    {
+      "id": "road",
+      "chapter": "The road ahead",
+      "beats": [
+        {"id": "road-1", "text": "Here's the road ahead. We start with the foundations: hexagonal architecture, domain modelling, and deterministic maths. Then we teach the system to talk to models safely, with tool calling, versioned prompts, and observability."},
+        {"id": "road-2", "text": "Then retrieval: chunking, embeddings, hybrid search, reranking, and contextual retrieval. Then agents, events, and MCP. Then orchestration and hardening. And finally, voice and deployment."},
+        {"id": "road-3", "text": "And there's a bonus episode on a technique that changes how agents use tools. Code Mode, where the model writes one small program that calls many tools, instead of calling them one at a time. We'll add it to this project and measure the difference."}
+      ]
+    },
+    {
+      "id": "recap",
+      "chapter": "Recap & quiz",
+      "beats": [
+        {"id": "recap-1", "text": "Let's recap. The LLM never computes numbers. Every question is routed by the shape of its data. The core stays pure, and everything else plugs in through ports. Agents are always bounded. And nothing ships without passing evaluations."},
+        {"id": "recap-2", "text": "Before the next episode, test yourself. Pause the video, and answer these three questions."},
+        {"id": "recap-3", "text": "One. Why is P and L calculated with Decimal, and not float? Two. Why does the router fall back to chat, instead of RAG, when it can't parse the model's output? Three. Name the four budgets that bound every agent run."},
+        {"id": "recap-4", "text": "In the next episode, we open up the foundations: hexagonal architecture and the domain core. See you there."}
+      ]
+    }
+  ]
+}
