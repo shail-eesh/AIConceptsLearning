@@ -118,6 +118,7 @@ def build_default_registry() -> ToolRegistry:
             scope=ToolScope.PORTFOLIO_READ,
             args_model=NoArgs,
             handler=_get_holdings,
+            returns="list[{ticker: str, quantity: str, buy_price: str, buy_date: str, id: int}]",
         )
     )
     registry.register(
@@ -127,6 +128,10 @@ def build_default_registry() -> ToolRegistry:
             scope=ToolScope.MARKET_READ,
             args_model=GetQuotesArgs,
             handler=_get_quotes,
+            returns=(
+                "dict[ticker, {ticker: str, price: str, as_of: str, currency: str, "
+                "is_delayed: bool}]"
+            ),
         )
     )
     registry.register(
@@ -139,6 +144,12 @@ def build_default_registry() -> ToolRegistry:
             scope=ToolScope.PORTFOLIO_READ,
             args_model=ComputePnLArgs,
             handler=_compute_pnl,
+            returns=(
+                "{total_cost_basis: str, total_market_value: str, total_unrealized_pnl: str, "
+                "total_unrealized_pnl_pct: str, positions: list[{ticker: str, quantity: str, "
+                "cost_basis: str, market_value: str, unrealized_pnl: str, "
+                "unrealized_pnl_pct: str, ...}]}"
+            ),
         )
     )
     registry.register(
@@ -148,6 +159,7 @@ def build_default_registry() -> ToolRegistry:
             scope=ToolScope.PORTFOLIO_READ,
             args_model=GetWatchlistArgs,
             handler=_get_watchlist,
+            returns="{found: bool, name: str, tickers: list[str]}",
         )
     )
     registry.register(
@@ -163,6 +175,7 @@ def build_default_registry() -> ToolRegistry:
             scope=ToolScope.PORTFOLIO_WRITE,
             args_model=PlaceOrderArgs,
             handler=_place_order,
+            returns="{status: 'requires_approval', approval_id: str, message: str}",
         )
     )
     return registry

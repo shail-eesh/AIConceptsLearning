@@ -1,0 +1,121 @@
+{
+  "method": {
+    "tokens": "ceil(chars/4) of the serialized request/response",
+    "latency_model": {
+      "per_call_overhead_s": 0.4,
+      "prefill_tok_per_s": 5000,
+      "decode_tok_per_s": 80
+    },
+    "classic_baseline": "best case: independent calls batched in parallel rounds"
+  },
+  "scenarios": [
+    {
+      "scenario": "pnl_summary",
+      "question": "How is my portfolio doing, and what's my worst performer?",
+      "classic": {
+        "llm_round_trips": 2,
+        "tool_calls": 1,
+        "input_tokens": 2291,
+        "output_tokens": 24,
+        "total_tokens": 2315,
+        "modelled_latency_s": 1.56,
+        "measured_local_s": 0.0016,
+        "stopped_reason": "completed"
+      },
+      "code_mode": {
+        "llm_round_trips": 2,
+        "tool_calls": 1,
+        "input_tokens": 2661,
+        "output_tokens": 83,
+        "total_tokens": 2744,
+        "modelled_latency_s": 2.37,
+        "measured_local_s": 0.001,
+        "stopped_reason": "completed"
+      },
+      "results_match": true,
+      "token_saving_pct": -18.5,
+      "latency_saving_pct": -51.9
+    },
+    {
+      "scenario": "watchlist_quotes",
+      "question": "What are the latest prices for everything on my watchlist?",
+      "classic": {
+        "llm_round_trips": 3,
+        "tool_calls": 2,
+        "input_tokens": 2915,
+        "output_tokens": 39,
+        "total_tokens": 2954,
+        "modelled_latency_s": 2.28,
+        "measured_local_s": 0.0069,
+        "stopped_reason": "completed"
+      },
+      "code_mode": {
+        "llm_round_trips": 2,
+        "tool_calls": 2,
+        "input_tokens": 2643,
+        "output_tokens": 55,
+        "total_tokens": 2698,
+        "modelled_latency_s": 2.02,
+        "measured_local_s": 0.0008,
+        "stopped_reason": "completed"
+      },
+      "results_match": true,
+      "token_saving_pct": 8.7,
+      "latency_saving_pct": 11.4
+    },
+    {
+      "scenario": "corporate_actions_fanout",
+      "question": "Do any of my holdings have upcoming corporate actions?",
+      "classic": {
+        "llm_round_trips": 3,
+        "tool_calls": 13,
+        "input_tokens": 4043,
+        "output_tokens": 133,
+        "total_tokens": 4176,
+        "modelled_latency_s": 3.67,
+        "measured_local_s": 0.0016,
+        "stopped_reason": "completed"
+      },
+      "code_mode": {
+        "llm_round_trips": 2,
+        "tool_calls": 13,
+        "input_tokens": 2639,
+        "output_tokens": 59,
+        "total_tokens": 2698,
+        "modelled_latency_s": 2.07,
+        "measured_local_s": 0.0014,
+        "stopped_reason": "completed"
+      },
+      "results_match": true,
+      "token_saving_pct": 35.4,
+      "latency_saving_pct": 43.6
+    },
+    {
+      "scenario": "daily_briefing",
+      "question": "Morning briefing: my P&L and worst performer, my watchlist prices, and any corporate actions on what I hold.",
+      "classic": {
+        "llm_round_trips": 3,
+        "tool_calls": 15,
+        "input_tokens": 4950,
+        "output_tokens": 163,
+        "total_tokens": 5113,
+        "modelled_latency_s": 4.23,
+        "measured_local_s": 0.002,
+        "stopped_reason": "completed"
+      },
+      "code_mode": {
+        "llm_round_trips": 2,
+        "tool_calls": 15,
+        "input_tokens": 2824,
+        "output_tokens": 153,
+        "total_tokens": 2977,
+        "modelled_latency_s": 3.28,
+        "measured_local_s": 0.0019,
+        "stopped_reason": "completed"
+      },
+      "results_match": true,
+      "token_saving_pct": 41.8,
+      "latency_saving_pct": 22.5
+    }
+  ]
+}

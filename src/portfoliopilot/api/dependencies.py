@@ -34,7 +34,8 @@ from portfoliopilot.adapters.quotes.yfinance_provider import YFinanceQuoteProvid
 from portfoliopilot.adapters.ratelimit import InMemoryRateLimiter
 from portfoliopilot.adapters.rerank import LexicalReranker
 from portfoliopilot.adapters.vectorstore.chunks import HybridSearcher
-from portfoliopilot.agents.chat.engine import ChatEngine
+from portfoliopilot.agents.chat.engine import ChatEngine, TurnEngine
+from portfoliopilot.agents.codemode.engine import CodeModeEngine
 from portfoliopilot.agents.prompts import PromptLibrary
 from portfoliopilot.agents.rag.service import RagService
 from portfoliopilot.agents.tools.portfolio_tools import (
@@ -172,12 +173,26 @@ def get_tool_context(
 def get_chat_engine(
     llm: LLMProvider = Depends(get_llm_provider),
     registry: ToolRegistry = Depends(get_tool_registry),
-) -> ChatEngine:
-    """The chat engine, wired to the large (synthesis) model and read-only tool scopes."""
+) -> TurnEngine:
+    """The chat engine, wired to the large (synthesis) model and read-only tool scopes.
+
+    `TOOL_EXECUTION_MODE` picks classic tool calling or Code Mode (ADR-009). Both get the
+    *same* registry and the *same* read-only scopes. The mode changes how tools are
+    orchestrated, never which tools are reachable.
+    """
+    settings = get_settings()
+    if settings.tool_execution_mode == "code_mode":
+        return CodeModeEngine(
+            llm,
+            registry,
+            model=settings.llm_large_model,
+            allowed_scopes=CHAT_ALLOWED_SCOPES,
+            prompts=_prompt_library,
+        )
     return ChatEngine(
         llm,
         registry,
-        model=get_settings().llm_large_model,
+        model=settings.llm_large_model,
         allowed_scopes=CHAT_ALLOWED_SCOPES,
     )
 

@@ -16,6 +16,7 @@ concern — the pure domain must not depend on process configuration.
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -83,6 +84,12 @@ class Settings(BaseSettings):
 
     # Rate limiting (ADR-004 cost-DoS defense): max requests per principal per minute.
     rate_limit_per_minute: int = Field(default=60)
+
+    # Tool execution mode for chat (ADR-009). "classic": one LLM round trip per tool step
+    # (function calling). "code_mode": the model writes one program against a typed API
+    # generated from the tool schemas, and a capability-safe sandbox runs it. Same tools,
+    # same scopes, same hard rules. Default stays classic until the eval gate says otherwise.
+    tool_execution_mode: Literal["classic", "code_mode"] = Field(default="classic")
 
 
 @lru_cache
