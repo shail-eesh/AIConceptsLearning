@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from portfoliopilot.agents.prompts import PromptLibrary
+from portfoliopilot.domain.guardrails import sanitize_output
 from portfoliopilot.domain.llm import LLMProvider, Message, Role
 from portfoliopilot.domain.rag import RagAnswer, RetrievedChunk
 
@@ -46,7 +47,8 @@ async def synthesize_answer(
         model=model,
         max_tokens=400,
     )
-    answer = (response.message.content or "").strip()
+    # Output handling (ADR-004): strip HTML before the answer reaches any client.
+    answer = sanitize_output(response.message.content or "").strip()
     refused = _REFUSAL_TEXT.lower() in answer.lower()
     citations = [] if refused else [c.citation for c in relevant]
     return RagAnswer(answer=answer or _REFUSAL_TEXT, citations=citations, refused=refused)

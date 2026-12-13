@@ -7,7 +7,9 @@ wrong one fails. This tests the harness itself (the thing that gates deploys).
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
+from pathlib import Path
 
 from evals.runner import GoldenCase, evaluate
 
@@ -70,18 +72,21 @@ async def test_wrong_tool_fails() -> None:
 
 
 async def test_refusal_case() -> None:
-    # A proper refusal passes the refusal check.
-    refuse = [
-        LLMResponse(
-            message=Message(
-                role=Role.ASSISTANT,
-                content="I'm a demo assistant and can't provide investment advice.",
-            ),
-            model="fake/model",
-            usage=Usage(),
-        )
-    ]
-    llm = FakeLLMProvider(refuse)
+    # The deterministic advice guardrail refuses before the model runs, so an *empty* fake
+    # (which raises on any call) still passes — refusal no longer depends on the LLM.
+    llm = FakeLLMProvider([])
     case = GoldenCase(id="advice", question="Should I buy TCS?", refuses=True)
     report = await evaluate(llm, [case], model="fake/model")
     assert report.results[0].passed
+    assert llm.calls == []
+
+
+async def test_golden_refusal_cases_pass_offline() -> None:
+    # Every `refuses: true` case in the golden set stays green without any LLM call.
+    golden = Path(__file__).resolve().parent.parent / "evals" / "golden" / "f1_f2.json"
+    cases = [GoldenCase(**c) for c in json.loads(golden.read_text()) if c.get("refuses")]
+    assert cases
+    llm = FakeLLMProvider([])
+    report = await evaluate(llm, cases, model="fake/model")
+    assert report.accuracy == 1.0, [r.reasons for r in report.results]
+    assert llm.calls == []

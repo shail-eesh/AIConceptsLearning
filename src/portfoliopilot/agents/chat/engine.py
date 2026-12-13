@@ -16,6 +16,12 @@ Two ADR-008 rules are enforced here (a preview of the full agent runtime in Phas
     result, so it can re-plan/repair — instead of raising. These are "errors the LLM should
     reason about", distinct from errors the runtime must handle.
 
+Guardrails (ADR-004, F8) wrap the loop:
+  * **Input gate:** before the first model call, the latest user turn is checked by the
+    deterministic `is_advice_request`. A hit returns the fixed `ADVICE_REFUSAL` with
+    `stopped_reason="guardrail"` and **zero** LLM calls — refusal doesn't depend on the model.
+  * **Output handling:** every final text is passed through `sanitize_output` (strip HTML).
+
 Streaming to the browser is layered on at the SSE endpoint (Step 10); the engine itself
 returns a complete `ChatResult` plus the tool-invocation trace (fuel for the reasoning
 panel and for tests).
@@ -29,6 +35,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
+from portfoliopilot.agents.guardrail_gate import advice_guardrail_hit
 from portfoliopilot.agents.tools.registry import (
     ToolArgsError,
     ToolContext,
@@ -36,6 +43,7 @@ from portfoliopilot.agents.tools.registry import (
     ToolRegistry,
     ToolScope,
 )
+from portfoliopilot.domain.guardrails import ADVICE_REFUSAL, sanitize_output
 from portfoliopilot.domain.llm import LLMProvider, Message, Role
 
 _PARTIAL_ANSWER = (
@@ -58,7 +66,7 @@ class ToolInvocation:
 class ChatResult:
     final_text: str
     invocations: list[ToolInvocation] = field(default_factory=list)
-    stopped_reason: str = "completed"  # "completed" | "max_iterations"
+    stopped_reason: str = "completed"  # "completed" | "max_iterations" | "guardrail"
     total_cost_usd: Decimal = Decimal("0")
 
 
@@ -109,6 +117,18 @@ class ChatEngine:
         the caller owns memory. We copy it so the caller's list isn't mutated.
         """
         convo = list(messages)
+
+        # Input guardrail: refuse advice requests deterministically, before any LLM call.
+        latest_user = next((m for m in reversed(convo) if m.role == Role.USER), None)
+        if latest_user is not None and advice_guardrail_hit(
+            latest_user.content or "", surface="chat"
+        ):
+            yield ChatEvent(
+                "final",
+                {"text": ADVICE_REFUSAL, "stopped_reason": "guardrail", "cost_usd": "0"},
+            )
+            return
+
         specs = self._registry.specs(self._allowed)
         total_cost = Decimal("0")
 
@@ -125,7 +145,8 @@ class ChatEngine:
                 yield ChatEvent(
                     "final",
                     {
-                        "text": assistant.content or "",
+                        # Output handling: strip HTML before it reaches any UI (ADR-004).
+                        "text": sanitize_output(assistant.content or ""),
                         "stopped_reason": "completed",
                         "cost_usd": str(total_cost),
                     },

@@ -7,10 +7,18 @@ Three hardening concerns (F8):
 - **Latency SLOs** — measure per-route P50/P95 against ADR-003's budget and flag breaches.
 
 ## Where implemented
-- Guardrails: `domain/guardrails.py` (`is_advice_request`, `ADVICE_REFUSAL`, `sanitize_output`).
+- Guardrails: `domain/guardrails.py` (`is_advice_request`, `ADVICE_REFUSAL`, `sanitize_output`)
+  — the pure decision; `agents/guardrail_gate.py` (`advice_guardrail_hit`) — applies it at an
+  entry point and records a `guardrail.check` OTel span. Wired into `agents/chat/engine.py`
+  (`ChatEngine.run_events`, serving `/chat/stream`, the voice UI and the golden evals) and
+  `agents/rag/service.py` (`RagService.answer`, serving `/v1/ask`). `sanitize_output` runs on
+  every model final text in the engine and in `agents/rag/synthesize.py`.
 - Semantic cache: `adapters/cache/semantic.py` (`InMemorySemanticCache`, epoch + TTL).
 - SLOs: `adapters/observability/slo.py` (`LatencyTracker`, `SLOTarget`, `percentile`).
-- Tests: `tests/agents/test_orchestrator.py`, `tests/adapters/test_slo.py`.
+- Tests: `tests/agents/test_orchestrator.py` (pure functions),
+  `tests/agents/test_guardrail_gate.py` (entry points: refusal with **zero** LLM calls, span
+  attributes, output sanitization, `/chat/stream` + `/v1/ask`), `tests/test_eval_runner.py`
+  (golden `refuses: true` cases pass with an empty fake LLM), `tests/adapters/test_slo.py`.
 - Grep markers: `# CONCEPT: guardrails`, `semantic caching`, `latency engineering & SLOs`.
 
 ## How it works here
@@ -18,6 +26,23 @@ Three hardening concerns (F8):
 with a fixed refusal *before* the LLM runs — defense in depth over the prompt's own refusal
 (cheaper, and not dependent on the model behaving). `sanitize_output` strips HTML as an
 output-handling safeguard (the UI already renders via `textContent`).
+
+*Where the gate sits matters.* It lives inside the shared pipelines (`ChatEngine`,
+`RagService`), not in each FastAPI route, so every caller — the SSE chat route, voice (which
+posts the transcript to the same `/chat/stream`), `/v1/ask`, and the eval runner — gets it
+for free and nobody can add a route that forgets it. Order of checks per surface:
+
+| Surface | Gate runs before | On hit |
+|---|---|---|
+| Chat (`ChatEngine.run_events`) | the first `llm.complete` | `final` event, `text=ADVICE_REFUSAL`, `stopped_reason="guardrail"`, `cost_usd="0"` |
+| Ask (`RagService.answer`) | embedding, hybrid search, synthesis | `RagAnswer(answer=ADVICE_REFUSAL, refused=True, citations=[])` |
+
+Only the **latest user turn** is checked: an earlier advice question in memory must not block
+a later factual one. The decision is traced: a `guardrail.check` span carries
+`guardrail.name="advice_refusal"`, `guardrail.surface` (`chat` | `ask`) and `guardrail.hit`,
+so a trace explains "why did this request make no LLM call and cost $0", and hit rate per
+surface is a dashboard query. The span is recorded on a pass as well, because a guardrail that
+never logs its passes can't tell you its hit *rate*.
 
 **Semantic cache:** embed the query, cosine-match against recent entries; above a threshold,
 serve the cached answer. Staleness is managed by an **epoch** (bump when underlying data
@@ -61,6 +86,12 @@ cache-with-staleness-policy are the difference between a demo and a system you'd
 - **Q:** How do you know your latency claims are true? **A:** A `LatencyTracker` records
   per-route P50/P95 and flags breaches against ADR-003's budget; the numbers go on a public
   dashboard — measured, not claimed.
+- **Q:** Where do you enforce it — middleware, route, or pipeline? **A:** In the pipeline
+  (`ChatEngine` / `RagService`), the narrowest place every entry point passes through. Route-
+  level checks get forgotten when someone adds a route; HTTP middleware can't see the parsed
+  conversation. Tests prove it: the fake LLM has an empty script and `llm.calls == []`.
+- **Q:** How do you observe a guardrail? **A:** A `guardrail.check` OTel span with name,
+  surface and hit flag, on passes too, so you get a hit *rate*, not just a list of hits.
 - **Q:** Isn't a regex advice-detector easy to bypass? **A:** On its own, yes — that's why it's
   *defense in depth* alongside the prompt refusal, and adversarial cases live in the golden set
   so regressions are caught in CI.
