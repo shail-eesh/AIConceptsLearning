@@ -71,6 +71,11 @@ class Tool:
     scope: ToolScope
     args_model: type[BaseModel]
     handler: Handler
+    # Optional human-readable shape of the JSON the handler returns. The classic path
+    # doesn't need it (the model sees each result anyway); Code Mode does — the model writes
+    # code against the result *before* seeing it, so the generated API documents the shape
+    # (see agents/codemode/codegen.py, ADR-009).
+    returns: str = ""
 
     def to_spec(self) -> ToolSpec:
         """Advertise this tool to the LLM — schema derived from the args model."""
@@ -111,6 +116,14 @@ class ToolRegistry:
         of least-privilege defense (don't advertise what can't be used).
         """
         return [t.to_spec() for t in self._tools.values() if t.scope in allowed]
+
+    def tools(self, allowed: set[ToolScope]) -> list[Tool]:
+        """Return the full `Tool` objects the caller may use (same filter as `specs`).
+
+        Code Mode needs more than the wire spec — it generates a typed API (incl. the
+        `returns` hint) and binds exactly these names into the sandbox (ADR-009).
+        """
+        return [t for t in self._tools.values() if t.scope in allowed]
 
     async def invoke(
         self,

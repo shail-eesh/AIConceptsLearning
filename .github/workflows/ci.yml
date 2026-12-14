@@ -52,6 +52,10 @@ jobs:
       # --- Tests ---
       - name: Unit tests
         run: uv run pytest -m "not integration"
+      # Offline, deterministic: fails if Code Mode stops matching the classic path's tool
+      # results (results_match) or crashes. Prints the round-trip/token table (ADR-009).
+      - name: Code Mode benchmark (classic vs code_mode, offline)
+        run: uv run python -m evals.codemode_benchmark
       - name: Apply migrations
         run: uv run alembic upgrade head
       - name: Integration tests

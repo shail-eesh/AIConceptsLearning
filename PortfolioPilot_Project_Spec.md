@@ -158,6 +158,10 @@ The distinction between "errors the LLM should see and reason about" vs "errors 
 **Applied to:** F5's news-watcher (workflow pattern — fixed pipeline, LLM only classifies), F5's corporate-actions watcher (workflow, .NET/SK), F6's orchestrator (router pattern), and one deliberately agentic flow (multi-step research query, e.g., "compare my P&L with news sentiment per holding") that exercises the full loop machinery — chosen so the project demonstrates *both* that you can build a true agent loop *and* that you know when not to use one.
 **Interview line:** "Ask me why my agents are state machines with four budgets and a tool-failure taxonomy — most agent demos are an unbounded while-loop with try/except."
 
+### ADR-009: Code Mode for MCP (opt-in tool-execution mode)
+Reference: Cloudflare's *Code Mode* (`@cloudflare/codemode`) and Anthropic's *Code execution with MCP*. Instead of one LLM round trip per tool call, the model gets **one** `execute_code` tool whose description is a **typed API generated from the tool schemas** (registry + MCP), and writes a short program that a **capability-safe sandbox** runs. Only what the program prints returns to the model. **Hard rule 1 holds in the language itself:** the sandbox has no arithmetic, no `<`/`>`, no `len/sum/sorted`, and a numeric-provenance check withholds any printed number no tool returned. The program *orchestrates*, and tools *compute*. Sandbox = an allow-listed Python-subset interpreter (no imports, I/O or reflection; step/time/memory/tool-call/output budgets; scoped bindings re-checked by the registry). A V8 isolate is the documented upgrade path. Measured offline: equal cost for one-tool questions (slightly worse), **35–42% fewer tokens and 3→2 round trips on fan-out**. Default stays `classic`.
+**Interview line:** "Code Mode lets a model write code against my tools, but the language it writes in can't do arithmetic, so 'the LLM never computes numbers' is enforced by the interpreter, not a prompt."
+
 ---
 
 ## 4. Features, concepts demonstrated, definition of done

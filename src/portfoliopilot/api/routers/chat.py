@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 
-from portfoliopilot.agents.chat.engine import ChatEngine
+from portfoliopilot.agents.chat.engine import TurnEngine
 from portfoliopilot.agents.prompts import PromptLibrary
 from portfoliopilot.agents.tools.registry import ToolContext
 from portfoliopilot.api.dependencies import (
@@ -78,7 +78,7 @@ async def chat_page(request: Request) -> HTMLResponse:
 async def chat_stream(
     session: str,
     message: str,
-    engine: ChatEngine = Depends(get_chat_engine),
+    engine: TurnEngine = Depends(get_chat_engine),
     ctx: ToolContext = Depends(get_tool_context),
     store: SessionStore = Depends(get_session_store),
     prompts: PromptLibrary = Depends(get_prompt_library),

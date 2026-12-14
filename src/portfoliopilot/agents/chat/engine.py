@@ -27,7 +27,7 @@ import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any
+from typing import Any, Protocol
 
 from portfoliopilot.agents.tools.registry import (
     ToolArgsError,
@@ -58,8 +58,13 @@ class ToolInvocation:
 class ChatResult:
     final_text: str
     invocations: list[ToolInvocation] = field(default_factory=list)
-    stopped_reason: str = "completed"  # "completed" | "max_iterations"
+    stopped_reason: str = "completed"  # "completed" | "max_iterations" | code-mode reasons
     total_cost_usd: Decimal = Decimal("0")
+    # LLM round trips + tokens for this turn: what the classic-vs-Code-Mode benchmark
+    # compares (ADR-009). Same accounting in both engines.
+    llm_calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
 
 
 @dataclass(frozen=True)
@@ -71,8 +76,48 @@ class ChatEvent:
     `ChatResult` for callers that just want the end state.
     """
 
-    type: str  # "tool" | "final"
+    type: str  # "tool" | "final" (Code Mode also emits "code")
     data: dict[str, Any]
+
+
+class TurnEngine(Protocol):
+    """What the chat API needs from an engine: classic tool calling or Code Mode (ADR-009).
+
+    Both engines stream the same event vocabulary, so the SSE endpoint and memory handling
+    don't care which execution mode answered.
+    """
+
+    @property
+    def model(self) -> str: ...
+
+    def run_events(self, messages: list[Message], ctx: ToolContext) -> AsyncIterator[ChatEvent]: ...
+
+    async def run(self, messages: list[Message], ctx: ToolContext) -> ChatResult: ...
+
+
+def usage_fields(calls: int, input_tokens: int, output_tokens: int) -> dict[str, Any]:
+    """The accounting fields every `final` event carries (shared by both engines)."""
+    return {"llm_calls": calls, "input_tokens": input_tokens, "output_tokens": output_tokens}
+
+
+def collect_result(result: ChatResult, event: ChatEvent) -> None:
+    """Fold one streamed event into a `ChatResult` (shared by both engines' `run`)."""
+    if event.type == "tool":
+        result.invocations.append(
+            ToolInvocation(
+                name=event.data["name"],
+                arguments=event.data["arguments"],
+                result=event.data["result"],
+                error=event.data["error"],
+            )
+        )
+    elif event.type == "final":
+        result.final_text = event.data["text"]
+        result.stopped_reason = event.data["stopped_reason"]
+        result.total_cost_usd = Decimal(event.data["cost_usd"])
+        result.llm_calls = event.data.get("llm_calls", 0)
+        result.input_tokens = event.data.get("input_tokens", 0)
+        result.output_tokens = event.data.get("output_tokens", 0)
 
 
 class ChatEngine:
@@ -111,12 +156,16 @@ class ChatEngine:
         convo = list(messages)
         specs = self._registry.specs(self._allowed)
         total_cost = Decimal("0")
+        calls = in_tok = out_tok = 0
 
         for _ in range(self._max_iterations):
             response = await self._llm.complete(
                 convo, model=self._model, tools=specs, max_tokens=self._max_tokens
             )
             total_cost += response.usage.cost_usd
+            calls += 1
+            in_tok += response.usage.input_tokens
+            out_tok += response.usage.output_tokens
             assistant = response.message
             convo.append(assistant)
 
@@ -128,6 +177,7 @@ class ChatEngine:
                         "text": assistant.content or "",
                         "stopped_reason": "completed",
                         "cost_usd": str(total_cost),
+                        **usage_fields(calls, in_tok, out_tok),
                     },
                 )
                 return
@@ -160,6 +210,7 @@ class ChatEngine:
                 "text": _PARTIAL_ANSWER,
                 "stopped_reason": "max_iterations",
                 "cost_usd": str(total_cost),
+                **usage_fields(calls, in_tok, out_tok),
             },
         )
 
@@ -167,19 +218,7 @@ class ChatEngine:
         """Run a full turn and collect the streamed events into a `ChatResult`."""
         result = ChatResult(final_text="")
         async for event in self.run_events(messages, ctx):
-            if event.type == "tool":
-                result.invocations.append(
-                    ToolInvocation(
-                        name=event.data["name"],
-                        arguments=event.data["arguments"],
-                        result=event.data["result"],
-                        error=event.data["error"],
-                    )
-                )
-            elif event.type == "final":
-                result.final_text = event.data["text"]
-                result.stopped_reason = event.data["stopped_reason"]
-                result.total_cost_usd = Decimal(event.data["cost_usd"])
+            collect_result(result, event)
         return result
 
     async def _invoke_tool(
