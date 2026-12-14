@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "api",
-      "runtimeExecutable": "C:\\Users\\shail\\AppData\\Local\\Microsoft\\WinGet\\Links\\uv.exe",
+      "runtimeExecutable": "uv",
       "runtimeArgs": ["run", "uvicorn", "portfoliopilot.api.app:app", "--port", "8000"],
       "port": 8000
     }
