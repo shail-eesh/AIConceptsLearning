@@ -24,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
+from portfoliopilot.domain.guardrails import ClassifierCheck, ClassifierResult
 from portfoliopilot.domain.llm import Message
 from portfoliopilot.domain.models import Holding, Quote, Watchlist
 
@@ -121,4 +122,22 @@ class RateLimiter(Protocol):
 
     async def allow(self, key: str, *, limit: int, window_seconds: int) -> bool:
         """Return True if this hit is within the limit for the current window."""
+        ...
+
+
+@runtime_checkable
+class TextClassifier(Protocol):
+    """Answers one fixed multiple-choice question about a text, with a probability per option.
+
+    Implemented by a discriminative decision model (Gemini Decisions) or by an LLM prompted
+    to pick an option. The guardrail compares the probability to a threshold (ADR-010).
+    """
+
+    @property
+    def name(self) -> str:
+        """Human-readable name for the trace, e.g. 'Gemini Decisions (gemini-decision-1)'."""
+        ...
+
+    async def classify(self, text: str, check: ClassifierCheck) -> ClassifierResult:
+        """Score `text` against `check.options`. Raises on provider failure."""
         ...

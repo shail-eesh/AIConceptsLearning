@@ -37,14 +37,15 @@ The builder must understand and be able to defend every line in interviews. Ther
 - Cost consciousness: small model (Haiku-class) for routing/classification/contextualization; large model only for synthesis. Log cost per call.
 
 ## Current status
-**All 5 phases implemented** (F1–F10). 140 tests green; every concept documented in `docs/concepts/`.
+**All 5 phases implemented** (F1–F10) plus post-phase hardening. 303 tests green; every concept documented in `docs/concepts/`.
 
 - **Phase 1 (F1+F2):** hexagonal layout; pure domain models (Decimal money) + deterministic P&L (property-tested); Postgres repo + Alembic + seed; QuoteProvider; LLMProvider port (LiteLLM, Gemini default) + cost logging; tool registry (least-privilege scopes); bounded chat loop; versioned prompts; SSE chat UI + memory; OTel tracing; golden evals + eval-gated CI; JWT auth + rate limiting.
 - **Phase 2 (F3):** Tier-2 facts KB + Tier-3 contextual RAG (chunk → ADR-007 contextualize → embed → pgvector HNSW); hybrid search (BM25+vector+RRF) + rerank + cited synthesis + refusal; recall@k; `/v1/ask`.
 - **Phase 3 (F4+F5):** ADR-008 agent runtime (state machine, 4 budgets, failure taxonomy, idempotency); news-watcher workflow + materiality classifier + event bus; 2 MCP servers; .NET/Semantic-Kernel watcher scaffold (cross-language OTel).
 - **Phase 4 (F6+F8):** router (route by data shape); true agentic research loop + trajectory evals/chaos; guardrails; semantic cache; latency SLOs; reasoning-trace panel; agent harness (checkpoint/resume/replay via `agent_runs`, HITL approvals + place_order → ESCALATED).
 - **Phase 5 (F7+F10):** Web Speech voice + ticker disambiguation; Terraform + Dockerfile; architecture diagram.
+- **Post-phase:** explainable teaching UI (live flow diagram with the LLM ⇄ tools loop and model labels, per-step logs, offline mode); layered advice guardrail (keywords → Gemini Decisions in parallel with the router → output check, fail-open; ADR-010, golden eval in CI); LLM-extracted facts normalised/validated before storage; explicit Anthropic prompt caching + cached-token metering.
 
-**Dev:** DB/Redis on host ports 5433/6380; Kafka/Jaeger under compose profiles `events`/`obs`. **Provider:** Gemini 2.5 Flash (free) via LiteLLM — set `GOOGLE_API_KEY` for live LLM, or `USE_FAKE_QUOTES=true`/`USE_FAKE_EMBEDDINGS=true` for a fully offline demo.
+**Dev:** DB/Redis on host ports 5433/6380; Kafka/Jaeger under compose profiles `events`/`obs`. **Provider:** Gemini 3.5 Flash (answers) / 3.5 Flash-Lite (routing, classification) via LiteLLM; embeddings `gemini-embedding-001` @768 dims; advice classifier `gemini-decision-1` — set `GOOGLE_API_KEY` for live LLM, or `USE_FAKE_QUOTES=true`/`USE_FAKE_EMBEDDINGS=true` for a fully offline demo.
 
 **Pending external steps** (need accounts/keys/SDK): live AWS `terraform apply`; a Gemini key for live LLM calls; building the .NET service (needs .NET 8 SDK). All are documented scaffolds/checklists.

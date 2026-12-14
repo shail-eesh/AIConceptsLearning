@@ -107,3 +107,75 @@ class TestLiteLLMGeminiIntegration:
         )
         assert resp.message.content is not None
         assert "pong" in resp.message.content.lower()
+
+
+class TestLiteLLMRequestShape:
+    """What we send to LiteLLM: right key per vendor, thinking control for Gemini only."""
+
+    @staticmethod
+    async def _sent(monkeypatch: pytest.MonkeyPatch, model: str, **init: str) -> dict:
+        import litellm
+
+        from portfoliopilot.adapters.llm.litellm_provider import LiteLLMProvider
+
+        sent: dict = {}
+
+        async def fake_acompletion(**kwargs: object) -> object:
+            sent.update(kwargs)
+            raise RuntimeError("stop after capturing")
+
+        monkeypatch.setattr(litellm, "acompletion", fake_acompletion)
+        with pytest.raises(RuntimeError):
+            await LiteLLMProvider(**init).complete([Message.user("hi")], model=model)
+        return sent
+
+    async def test_gemini_gets_google_key_and_thinking_off(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(get_settings(), "google_api_key", "g-key")
+        sent = await self._sent(monkeypatch, "gemini/gemini-3.5-flash", reasoning_effort="disable")
+        assert sent["api_key"] == "g-key"
+        assert sent["reasoning_effort"] == "disable"
+
+    async def test_anthropic_gets_anthropic_key_and_no_gemini_flag(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(get_settings(), "anthropic_api_key", "a-key")
+        sent = await self._sent(monkeypatch, "anthropic/claude-haiku-5-5")
+        assert sent["api_key"] == "a-key"
+        assert "reasoning_effort" not in sent
+
+
+class TestPromptCachingShape:
+    """Explicit cache breakpoints for Anthropic only; cached tokens are read back."""
+
+    def test_anthropic_marks_system_and_flagged_messages(self) -> None:
+        from portfoliopilot.adapters.llm.litellm_provider import _messages_for
+
+        msgs = [
+            Message.system("rules"),
+            Message(role=Role.USER, content="<document>…</document>", cache_prefix=True),
+            Message.user("question"),
+        ]
+        out = _messages_for("anthropic/claude-haiku-5-5", msgs)
+        assert out[0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+        assert out[1]["content"][0]["cache_control"] == {"type": "ephemeral"}
+        assert out[2]["content"] == "question"  # the varying part is never cached
+
+    def test_gemini_gets_plain_messages(self) -> None:
+        from portfoliopilot.adapters.llm.litellm_provider import _messages_for
+
+        msgs = [Message.system("rules"), Message(role=Role.USER, content="d", cache_prefix=True)]
+        out = _messages_for("gemini/gemini-3.5-flash", msgs)
+        assert [m["content"] for m in out] == ["rules", "d"]
+
+    def test_cached_tokens_read_from_either_field(self) -> None:
+        from types import SimpleNamespace
+
+        from portfoliopilot.adapters.llm.litellm_provider import _cached_tokens
+
+        openai_style = SimpleNamespace(prompt_tokens_details=SimpleNamespace(cached_tokens=900))
+        anthropic_style = SimpleNamespace(prompt_tokens_details=None, cache_read_input_tokens=13070)
+        assert _cached_tokens(openai_style) == 900
+        assert _cached_tokens(anthropic_style) == 13070
+        assert _cached_tokens(SimpleNamespace()) == 0

@@ -18,6 +18,8 @@ from portfoliopilot.adapters.llm.fake import FakeLLMProvider
 from portfoliopilot.adapters.quotes.fake import FakeQuoteProvider
 from portfoliopilot.api.app import create_app
 from portfoliopilot.api.dependencies import (
+    get_advice_classifier,
+    get_llm_live,
     get_llm_provider,
     get_portfolio_repository,
     get_quote_provider,
@@ -58,15 +60,18 @@ async def client() -> AsyncIterator[AsyncClient]:
         ),
         owner="demo-user",
     )
-    # Script: model calls compute_pnl, then answers.
+    # Script (live mode): router classifies, model calls compute_pnl, then answers.
     llm = FakeLLMProvider(
         [
+            _final('{"route": "portfolio"}'),
             _tool_call("c1", "compute_pnl", {"worst_first": True}),
             _final("Your total P&L is +₹9,800."),
         ]
     )
     session_store = InMemorySessionStore()
 
+    app.dependency_overrides[get_llm_live] = lambda: True
+    app.dependency_overrides[get_advice_classifier] = lambda: None  # no network in tests
     app.dependency_overrides[get_llm_provider] = lambda: llm
     app.dependency_overrides[get_portfolio_repository] = lambda: portfolio
     app.dependency_overrides[get_watchlist_repository] = InMemoryWatchlistRepository
@@ -83,7 +88,10 @@ async def test_chat_page_renders(client: AsyncClient) -> None:
     resp = await client.get("/")
     assert resp.status_code == 200
     assert "PortfolioPilot" in resp.text
-    assert "EventSource" in resp.text  # the SSE client is wired in
+    assert "/static/app.js" in resp.text
+    js = await client.get("/static/app.js")
+    assert js.status_code == 200
+    assert "EventSource" in js.text  # the SSE client is wired in
 
 
 async def test_chat_stream_emits_tool_then_final(client: AsyncClient) -> None:
@@ -98,6 +106,9 @@ async def test_chat_stream_emits_tool_then_final(client: AsyncClient) -> None:
     assert "event: final" in body
     assert "+₹9,800" in body
     assert "event: done" in body
+    # The teaching trace: router step, the tool step and the memory step are all streamed.
+    assert '"id": "router"' in body
+    assert '"id": "memory"' in body
 
 
 async def test_chat_persists_history_across_turn(client: AsyncClient) -> None:
@@ -106,3 +117,16 @@ async def test_chat_persists_history_across_turn(client: AsyncClient) -> None:
     history = await store.get_history("s2")
     # User turn + assistant final are persisted (2 messages).
     assert [m.role for m in history] == [Role.USER, Role.ASSISTANT]
+
+
+async def test_concept_doc_served_and_traversal_refused(client: AsyncClient) -> None:
+    ok = await client.get("/v1/demo/concepts/explainable-demo-ui.md")
+    assert ok.status_code == 200 and "#" in ok.text
+    bad = await client.get("/v1/demo/concepts/..%2F..%2Fpyproject.toml")
+    assert bad.status_code == 404
+
+
+async def test_cache_clear_bumps_epoch(client: AsyncClient) -> None:
+    first = (await client.post("/v1/demo/cache/clear")).json()["epoch"]
+    second = (await client.post("/v1/demo/cache/clear")).json()["epoch"]
+    assert second == first + 1

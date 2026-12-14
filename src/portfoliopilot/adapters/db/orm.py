@@ -23,7 +23,7 @@ from sqlalchemy import Date, ForeignKey, Integer, Numeric, String, Text, UniqueC
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-# Embedding dimension — must match the Embedder adapters (Gemini text-embedding-004 = 768;
+# Embedding dimension — must match the Embedder adapters (Gemini gemini-embedding-001 asked for 768;
 # the fake embedder also produces 768). Single source of truth for the vector column width.
 EMBEDDING_DIM = 768
 

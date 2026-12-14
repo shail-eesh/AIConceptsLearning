@@ -29,12 +29,8 @@ uv run alembic upgrade head
 uv run python -m portfoliopilot.adapters.db.seed
 
 step "6/6 Loading the sample documents for Q&A (RAG)"
-if grep -Eq '^GOOGLE_API_KEY=.+' .env; then
-  uv run python -m portfoliopilot.agents.ingestion.run data/corpus/synthetic.json
-else
-  echo "Skipped: no GOOGLE_API_KEY in .env (document Q&A and chat need one)."
-  echo "Add the key later, then run:  uv run python -m portfoliopilot.agents.ingestion.run data/corpus/synthetic.json"
-fi
+# Works with or without a key: offline it skips the LLM steps and loads curated facts.
+uv run python -m portfoliopilot.agents.ingestion.run data/corpus/synthetic.json
 
 if [ "${1:-}" = "--no-run" ]; then
   printf '\nSetup done. Start the app with:\n  uv run uvicorn portfoliopilot.api.app:app --port 8000\n'

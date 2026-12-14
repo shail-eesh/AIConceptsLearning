@@ -48,12 +48,26 @@ class Settings(BaseSettings):
     # large for synthesis (ADR-003). Defaults to Google Gemini via LiteLLM (free tier,
     # ₹0 to run while learning). The `gemini/` prefix routes LiteLLM to Google AI Studio.
     # Swapping to Anthropic later is just changing these strings + the api key.
-    llm_small_model: str = Field(default="gemini/gemini-2.5-flash-lite")
-    llm_large_model: str = Field(default="gemini/gemini-2.5-flash")
+    llm_small_model: str = Field(default="gemini/gemini-3.5-flash-lite")
+    llm_large_model: str = Field(default="gemini/gemini-3.5-flash")
+    # "Thinking" models (Gemini 3.x Flash) reason before answering, and those hidden tokens
+    # count against max_tokens: a 400-token cap can be spent entirely on thinking and the
+    # answer comes back cut off. Our tasks (route, summarise, answer from given passages)
+    # don't need it, so it's off by default. Set "low"/"medium"/"high" to experiment, and
+    # raise the max_tokens caps when you do.
+    llm_reasoning_effort: str = Field(default="disable")
+    # Advice guardrail, layers 2-3 (ADR-010). "gemini_decisions": a decision model that
+    # scores fixed options (default, cheapest); "llm": the small chat model picks a label;
+    # "none": keyword rules only. Block when P(advice) >= threshold (tuned on the golden set).
+    advice_classifier: Literal["gemini_decisions", "llm", "none"] = Field(
+        default="gemini_decisions"
+    )
+    advice_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
     # LiteLLM reads the Gemini key for `gemini/*` models; we pass it explicitly so we
     # never mutate global process env. Get a free key at https://aistudio.google.com.
     google_api_key: str = Field(default="")
-    # Kept for the documented Anthropic drop-in path (prompt caching / MCP lessons).
+    # Used only when a model string is anthropic/...; Gemini models use google_api_key.
+    # (MCP and prompt caching don't depend on it: see prompt-versioning-caching.md.)
     anthropic_api_key: str = Field(default="")
 
     app_env: str = Field(default="local")
@@ -90,6 +104,21 @@ class Settings(BaseSettings):
     # generated from the tool schemas, and a capability-safe sandbox runs it. Same tools,
     # same scopes, same hard rules. Default stays classic until the eval gate says otherwise.
     tool_execution_mode: Literal["classic", "code_mode"] = Field(default="classic")
+
+    @property
+    def llm_live(self) -> bool:
+        """True when the configured provider has a key, i.e. real LLM calls can be made.
+
+        False means *offline mode*: the app swaps each LLM step for a clearly labelled
+        deterministic stand-in (keyword router, template answers, extractive RAG) so the
+        rest of the pipeline still runs and can be inspected without any API key.
+        """
+        model = self.llm_large_model
+        if model.startswith("gemini/"):
+            return bool(self.google_api_key)
+        if model.startswith(("anthropic/", "claude")):
+            return bool(self.anthropic_api_key)
+        return True  # other providers (e.g. a local model) need no key here
 
 
 @lru_cache

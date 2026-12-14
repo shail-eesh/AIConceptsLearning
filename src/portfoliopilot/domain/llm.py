@@ -57,6 +57,10 @@ class Message(_Frozen):
     tool_calls: tuple[ToolCall, ...] = ()
     tool_call_id: str | None = None
     name: str | None = None
+    # "Everything up to and including this message is a stable prefix." Providers with
+    # explicit prompt caching (Anthropic) cache it; others ignore the flag. See
+    # docs/concepts/prompt-versioning-caching.md.
+    cache_prefix: bool = False
 
     @classmethod
     def system(cls, content: str) -> Message:
@@ -80,6 +84,8 @@ class Usage(_Frozen):
 
     input_tokens: int = 0
     output_tokens: int = 0
+    # Input tokens served from the provider's prompt cache (billed at a discount).
+    cached_input_tokens: int = 0
     # Cost is reported by LiteLLM in USD; Decimal so we never lose fractions of a cent.
     cost_usd: Decimal = Field(default=Decimal("0"))
 

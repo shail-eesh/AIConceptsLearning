@@ -66,3 +66,9 @@ jobs:
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         run: uv run python -m evals.run
+      # Advice guardrail: keyword rules vs Gemini Decisions vs LLM classifier on the golden
+      # set; fails if the default (rules + Gemini Decisions) misses or over-blocks (ADR-010).
+      - name: Advice guardrail eval
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: uv run python -m evals.advice_guardrail

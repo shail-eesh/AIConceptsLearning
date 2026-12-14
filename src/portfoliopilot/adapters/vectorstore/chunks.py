@@ -35,6 +35,15 @@ class ChunkWriter:
         self._session = session
 
     async def add_document(self, doc: Document) -> int:
+        """Insert a document, replacing any earlier copy from the same `source`.
+
+        Replace-on-reingest keeps ingestion idempotent: running it twice must not store every
+        chunk twice (duplicates would crowd the top-k and skew retrieval). Chunks go with
+        their document via ON DELETE CASCADE.
+        """
+        await self._session.execute(
+            text("DELETE FROM documents WHERE source = :source"), {"source": doc.source}
+        )
         row = (
             await self._session.execute(
                 text(
@@ -103,13 +112,38 @@ class HybridSearcher:
         )
         return self._fuse(bm25, vector, limit)
 
+    async def search_explained(
+        self,
+        query_text: str,
+        query_embedding: Sequence[float],
+        *,
+        ticker: str | None = None,
+        k_each: int = 20,
+        limit: int = 20,
+    ) -> tuple[list[RetrievedChunk], list[RetrievedChunk], list[RetrievedChunk]]:
+        """Same as `search`, but also returns the two input rankings (bm25, vector, fused).
+
+        For the teaching UI: seeing a chunk rank #3 by keywords, #1 by meaning and #1 after
+        fusion is the clearest way to understand why hybrid search beats either alone.
+        """
+        bm25, vector = await asyncio.gather(
+            self._bm25(query_text, ticker, k_each),
+            self._vector(query_embedding, ticker, k_each),
+        )
+        return bm25, vector, self._fuse(bm25, vector, limit)
+
     async def _bm25(self, query_text: str, ticker: str | None, k: int) -> list[RetrievedChunk]:
         where_ticker = "AND c.ticker = :ticker" if ticker else ""
         sql = text(
             "SELECT c.text, c.ticker, c.page, c.section, d.title, "
-            "ts_rank(c.tsv, plainto_tsquery('english', :q)) AS score "
-            "FROM chunks c JOIN documents d ON d.id = c.document_id "
-            f"WHERE c.tsv @@ plainto_tsquery('english', :q) {where_ticker} "
+            "ts_rank(c.tsv, q.query) AS score "
+            "FROM chunks c JOIN documents d ON d.id = c.document_id, "
+            # OR the terms: plainto_tsquery ANDs every word, so a natural-language question
+            # ("what did X say about its margin") matches nothing. ts_rank still rewards
+            # chunks containing more of the terms, which is the BM25-style behaviour we want.
+            "(SELECT replace(plainto_tsquery('english', :q)::text, '&', '|')::tsquery "
+            "AS query) q "
+            f"WHERE c.tsv @@ q.query {where_ticker} "
             "ORDER BY score DESC LIMIT :k"
         )
         params = {"q": query_text, "k": k}

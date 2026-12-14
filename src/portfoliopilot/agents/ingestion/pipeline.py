@@ -30,7 +30,7 @@ from portfoliopilot.agents.ingestion.contextualize import contextualize_chunks
 from portfoliopilot.agents.ingestion.facts import extract_facts
 from portfoliopilot.agents.ingestion.parse import scan_for_injection
 from portfoliopilot.domain.llm import LLMProvider
-from portfoliopilot.domain.rag import Document, Embedder
+from portfoliopilot.domain.rag import Document, Embedder, Fact
 
 logger = logging.getLogger("portfoliopilot.ingestion")
 
@@ -54,12 +54,16 @@ class IngestionPipeline:
         *,
         model: str,
         contextualize: bool = True,
+        llm_enabled: bool = True,
     ) -> None:
         self._llm = llm
         self._embedder = embedder
         self._factory = session_factory
         self._model = model
         self._contextualize = contextualize  # toggle for the ADR-007 before/after measurement
+        # Offline mode (no API key): skip the two LLM steps instead of failing them. Chunks
+        # are still stored and embedded, so retrieval works; facts come from the curated file.
+        self._llm_enabled = llm_enabled
 
     async def ingest(self, document: Document) -> IngestionResult:
         # 0. Security screen — flag (don't block); the text stays data downstream (ADR-004).
@@ -69,8 +73,10 @@ class IngestionPipeline:
 
         # 1. Tier-2: extract + validate facts. An LLM failure degrades to zero facts rather
         # than crashing the document (resilient ingestion, ADR-008 spirit).
+        facts: list[Fact] = []
         try:
-            facts = await extract_facts(self._llm, self._model, document)
+            if self._llm_enabled:
+                facts = await extract_facts(self._llm, self._model, document)
         except Exception:
             logger.warning(
                 "fact extraction failed for %s; continuing", document.source, exc_info=True
@@ -81,7 +87,7 @@ class IngestionPipeline:
         chunks = chunk_document(document.full_text)
 
         # 3. ADR-007: situating context per chunk (skippable for the before/after eval).
-        if self._contextualize and chunks:
+        if self._contextualize and self._llm_enabled and chunks:
             try:
                 chunks = await contextualize_chunks(
                     self._llm,
@@ -107,6 +113,7 @@ class IngestionPipeline:
             if chunks:
                 await writer.add_chunks(document_id, document.ticker, chunks, embeddings)
             fact_repo = FactRepository(session)
+            await fact_repo.delete_by_source(document.source)
             for fact in facts:
                 await fact_repo.upsert(fact)
             await session.commit()

@@ -41,15 +41,19 @@ async def contextualize_chunks(
     """
     system = _prompt_library.load("contextualize")
     out: list[Chunk] = []
+    # The document block is IDENTICAL across chunks, so it goes in its own message marked
+    # as the end of a stable prefix: Anthropic caches it after the first chunk (~90% cheaper
+    # on the rest); Gemini ignores the flag. It stays a *user* message, never the system
+    # prompt (ADR-004: document text is data).
+    doc_block = Message(
+        role=Role.USER,
+        content=f'<document title="{document_title}">\n{document_text}\n</document>',
+        cache_prefix=True,
+    )
     for chunk in chunks:
-        # The document block is IDENTICAL across chunks → cacheable prefix (the cost win).
-        user = (
-            f'<document title="{document_title}">\n{document_text}\n</document>\n\n'
-            f"<chunk>\n{chunk.text}\n</chunk>\n\n"
-            "Write the situating context for the chunk."
-        )
+        user = f"<chunk>\n{chunk.text}\n</chunk>\n\nWrite the situating context for the chunk."
         response = await llm.complete(
-            [Message(role=Role.SYSTEM, content=system.text), Message.user(user)],
+            [Message(role=Role.SYSTEM, content=system.text), doc_block, Message.user(user)],
             model=model,
             max_tokens=160,
         )

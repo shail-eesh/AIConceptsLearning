@@ -29,12 +29,8 @@ Run uv @("run", "alembic", "upgrade", "head")
 Run uv @("run", "python", "-m", "portfoliopilot.adapters.db.seed")
 
 Step "6/6 Loading the sample documents for Q&A (RAG)"
-if (Select-String -Path .env -Pattern '^GOOGLE_API_KEY=.+' -Quiet) {
-  Run uv @("run", "python", "-m", "portfoliopilot.agents.ingestion.run", "data/corpus/synthetic.json")
-} else {
-  Write-Host "Skipped: no GOOGLE_API_KEY in .env (document Q&A and chat need one)."
-  Write-Host "Add the key later, then run:  uv run python -m portfoliopilot.agents.ingestion.run data/corpus/synthetic.json"
-}
+# Works with or without a key: offline it skips the LLM steps and loads curated facts.
+Run uv @("run", "python", "-m", "portfoliopilot.agents.ingestion.run", "data/corpus/synthetic.json")
 
 if ($NoRun) { Write-Host "`nSetup done. Start with:  uv run uvicorn portfoliopilot.api.app:app --port 8000"; exit 0 }
 Step "Starting the app -> open http://localhost:8000  (Ctrl+C to stop)"

@@ -26,15 +26,23 @@ that caused it. The chat endpoint (Step 10) builds the message list as
 `[system(prompt.text), *history, user]`.
 
 **Caching — provider-dependent, and that's a teaching point:**
-- **Gemini (our default)** does *implicit caching* automatically on 2.5 models: when
-  consecutive requests share a long common prefix (our fixed system prompt + tool schemas),
-  Google reuses the cached prefix and discounts it — no code change needed. So we get the
-  benefit for free simply by keeping the system prompt and tool order stable across calls.
-- **Anthropic** does *explicit caching*: you mark a message with `cache_control` breakpoints
-  and pay ~10% to write the cache, ~10% to read it (up to ~90% input-cost cut). This is the
-  mechanism ADR-003/ADR-007 reference. The extension point is the LiteLLM adapter — adding a
-  `cache_control` field to the system message when the provider is Anthropic — a two-line
-  change enabled by the provider abstraction.
+- **Gemini (our default)** offers *implicit caching*: when requests share a long common
+  prefix, Google *may* reuse it and discount it — best-effort, no markers, and only above a
+  minimum prefix size. Measured here: our prompts are a few hundred tokens and we observed
+  **no cached tokens** on Gemini 3.5 calls, so don't count on it at this scale.
+- **Anthropic** does *explicit caching* (implemented): the adapter
+  (`adapters/llm/litellm_provider.py::_messages_for`) adds a `cache_control` breakpoint to
+  the last system message and to any message flagged `Message.cache_prefix=True`. Writing
+  the cache costs a little more than normal input; reading it is ~90% cheaper. Measured: a
+  13k-token document sent twice to Claude Haiku → call 1 wrote 13,070 tokens to the cache,
+  call 2 read all 13,070 from it.
+- **Where it pays off here:** contextual-retrieval ingestion (ADR-007) sends the *same
+  document* once per chunk. `contextualize.py` puts the document in its own user message
+  marked `cache_prefix` (still data, never in the system prompt — ADR-004), so every chunk
+  after the first reads it from cache on Anthropic.
+- **Visible:** `Usage.cached_input_tokens` is read from either provider field
+  (`prompt_tokens_details.cached_tokens` / `cache_read_input_tokens`) and shown per call
+  and per answer in the UI ("N cached").
 
 Either way, the *design* that makes caching effective is the same: a **stable prefix**.
 Versioned prompts help here too — the system text only changes on a deliberate version bump.
@@ -67,12 +75,13 @@ accuracy across `v1` vs `v2` on the golden set.
   changes are reviewed diffs, an exact version can be pinned and A/B-tested, and every trace
   attributes behavior to a version — the LLM-era equivalent of not hardcoding config.
 - **Q:** How does prompt caching work, and does it differ by provider? **A:** Yes. Gemini
-  caches shared prefixes implicitly (automatic on 2.5); Anthropic uses explicit
+  caches shared prefixes implicitly (best-effort, large prefixes only); Anthropic uses explicit
   `cache_control` breakpoints (~90% input-cost cut). Both reward a *stable prefix*, which is
   why the system prompt + tool schemas are fixed and versioned.
 - **Q:** What makes caching effective? **A:** A long, stable common prefix. We put the
   system prompt and tool schemas first and only change them on a deliberate version bump, so
   the cacheable prefix stays constant across a conversation.
-- **Q:** You default to Gemini — do you lose caching? **A:** No — Gemini caches implicitly.
-  Anthropic's explicit mechanism (and its exact ~90% numbers) is a documented two-line
-  adapter change when those lessons come up, thanks to the provider abstraction.
+- **Q:** You default to Gemini — do you lose caching? **A:** Mostly yes at our scale: Gemini's
+  implicit cache is best-effort and needs a large prefix, and we measured zero cached tokens.
+  Switching a model string to `anthropic/...` turns on explicit caching with no other code
+  change — the adapter adds the breakpoints — and the UI shows the cached tokens.

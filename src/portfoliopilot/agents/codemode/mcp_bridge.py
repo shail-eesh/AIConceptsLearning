@@ -73,7 +73,7 @@ def _args_model(tool: MCPToolLike) -> type[BaseModel]:
     )
 
 
-def _unwrap(result: Any) -> Any:
+def unwrap_tool_result(result: Any) -> Any:
     """Normalize FastMCP's `call_tool` result to plain JSON data.
 
     FastMCP returns `(content_blocks, structured)`. Structured output for a non-object
@@ -108,7 +108,9 @@ async def register_mcp_server(
         name = mcp_tool.name
 
         async def handler(args: BaseModel, _ctx: ToolContext, _name: str = name) -> Any:
-            return _unwrap(await server.call_tool(_name, args.model_dump(exclude_none=True)))
+            return unwrap_tool_result(
+                await server.call_tool(_name, args.model_dump(exclude_none=True))
+            )
 
         returns = ""
         output_schema = getattr(mcp_tool, "outputSchema", None)

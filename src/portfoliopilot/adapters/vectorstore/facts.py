@@ -20,6 +20,17 @@ class FactRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
+    async def delete_by_source(self, source: str) -> None:
+        """Remove every fact a document produced, before re-ingesting it.
+
+        Upsert alone isn't enough: a fact the *new* run rejects (or no longer extracts)
+        would otherwise survive from the old run. Replace-by-source makes re-ingestion a
+        true replay of the document.
+        """
+        await self._session.execute(
+            text("DELETE FROM facts WHERE source = :source"), {"source": source}
+        )
+
     async def upsert(self, fact: Fact) -> None:
         """Insert or update a fact (idempotent on (ticker, kind, source)).
 
