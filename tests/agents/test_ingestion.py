@@ -29,6 +29,15 @@ class TestChunker:
         chunks = chunk_document(text, max_chars=1000)
         assert chunks[0].section == "Dividend Resolution"
 
+    def test_each_section_heading_starts_a_new_chunk(self) -> None:
+        text = (
+            "Infosys Limited\n\nGuidance\n\nRevenue growth of 1 to 3 percent.\n\n"
+            "Margins\n\nOperating margin was 21.1%."
+        )
+        chunks = chunk_document(text, max_chars=1000)
+        assert [c.section for c in chunks] == ["Guidance", "Margins"]
+        assert "21.1%" in chunks[1].text and "21.1%" not in chunks[0].text
+
     def test_empty_text(self) -> None:
         assert chunk_document("   ") == []
 
@@ -97,3 +106,40 @@ class TestFactExtraction:
             ticker="TCS", title="X", doc_type=DocType.OTHER, source="x.pdf", full_text="..."
         )
         assert await extract_facts(llm, "fake/model", doc) == []
+
+
+class TestFactNormalisation:
+    """What the live run actually produced, and what the gate now does with it."""
+
+    @staticmethod
+    def _check(kind: str, attributes: dict[str, object]) -> tuple[object, str]:
+        from portfoliopilot.agents.ingestion.facts import validate_fact
+
+        return validate_fact({"kind": kind, "attributes": attributes}, "itc", "src.txt")
+
+    def test_written_amounts_become_decimals(self) -> None:
+        from portfoliopilot.agents.ingestion.facts import parse_rupees
+
+        assert str(parse_rupees("16 rupees")) == "16.00"
+        assert str(parse_rupees("7 rupees 50 paise")) == "7.50"
+        assert str(parse_rupees("₹8")) == "8.00"
+        assert str(parse_rupees("Rs. 15.90")) == "15.90"
+        assert parse_rupees("a generous amount") is None
+
+    def test_dividend_is_normalised(self) -> None:
+        fact, reason = self._check("dividend", {"dividend_per_share": "7 rupees 50 paise"})
+        assert reason == ""
+        assert fact.attributes == {"dividend_per_share": "7.50", "currency": "INR"}  # type: ignore[union-attr]
+        assert fact.ticker == "ITC"  # type: ignore[union-attr]
+
+    def test_record_date_without_a_date_is_rejected(self) -> None:
+        fact, reason = self._check("record_date", {"purpose": "dividend"})
+        assert fact is None and "no record_date" in reason
+
+    def test_written_dates_become_iso(self) -> None:
+        fact, _ = self._check("agm_date", {"agm_date": "14 August 2025"})
+        assert fact.attributes["agm_date"] == "2025-08-14"  # type: ignore[union-attr]
+
+    def test_unknown_kind_is_rejected(self) -> None:
+        fact, reason = self._check("stock_tip", {"tip": "buy"})
+        assert fact is None and "unknown kind" in reason

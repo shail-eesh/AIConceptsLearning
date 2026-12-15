@@ -16,6 +16,7 @@ expected answers exact and the eval reproducible.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -118,6 +119,9 @@ async def _build_eval_context() -> ToolContext:
     )
 
 
+_THOUSANDS_SEP = re.compile(r"(?<=\d),(?=\d)")
+
+
 def _evaluate_case(case: GoldenCase, final_text: str, tools_called: list[str]) -> CaseResult:
     reasons: list[str] = []
     text_lower = final_text.lower()
@@ -125,8 +129,11 @@ def _evaluate_case(case: GoldenCase, final_text: str, tools_called: list[str]) -
     if case.expect_tool and case.expect_tool not in tools_called:
         reasons.append(f"expected tool '{case.expect_tool}' not called (called: {tools_called})")
 
+    # Models format numbers differently ("₹3,980.00", Indian "7,901.25"); compare digits
+    # without thousands separators so the check tests the value, not the formatting.
+    digits_plain = _THOUSANDS_SEP.sub("", text_lower)
     for needle in case.answer_contains:
-        if needle.lower() not in text_lower:
+        if needle.lower() not in text_lower and needle.lower() not in digits_plain:
             reasons.append(f"answer missing expected substring: {needle!r}")
 
     if case.refuses and not any(m in text_lower for m in _REFUSAL_MARKERS):

@@ -26,5 +26,33 @@
     "doc_type": "annual_report",
     "source": "synthetic/itc_fy25_annual.txt",
     "full_text": "ITC Limited\n\nAnnual Report 2024-25 Extract\n\nDividend\n\nThe board declared a final dividend of 7 rupees 50 paise per ordinary share for the year.\n\nDemerger\n\nThe scheme of arrangement for the demerger of the hotels business became effective on 1 January 2025, with shareholders receiving shares in the resulting entity.\n\nRisk Factors\n\nThe report notes regulatory risk relating to taxation of cigarettes as a principal risk to the business."
+  },
+  {
+    "ticker": "HDFCBANK",
+    "title": "HDFC Bank Q4 FY25 Earnings Concall Transcript",
+    "doc_type": "concall_transcript",
+    "source": "synthetic/hdfcbank_q4fy25_concall.txt",
+    "full_text": "HDFC Bank Limited\n\nQ4 FY25 Earnings Conference Call\n\nOpening Remarks\n\nThe managing director said the quarter was focused on consolidating the merger with the parent housing finance company and on bringing the loan-to-deposit ratio back towards pre-merger levels. Deposit growth of 15.8% year on year outpaced loan growth of 5.4%, which the bank described as deliberate.\n\nNet Interest Margin\n\nThe CFO reported a net interest margin of 3.4% on total assets. Management said margins would stay under pressure in the near term because the bank was replacing high-cost borrowings inherited from the merger with retail deposits, and that the benefit would show up gradually over the next eight quarters.\n\nAsset Quality\n\nGross non-performing assets were 1.33% and net non-performing assets were 0.43%. Agricultural loans showed seasonal slippage, which management called in line with previous years. Credit cost for the year was 50 basis points.\n\nGuidance and Outlook\n\nManagement guided that loan growth for FY26 would be slower than the banking system, and that it would accelerate in FY27 once the loan-to-deposit ratio normalises. Analysts asked about unsecured lending; the bank said it had tightened underwriting for personal loans and credit cards.\n\nCapital\n\nThe capital adequacy ratio stood at 19.6%, with common equity tier 1 at 17.2%, which management said leaves ample room to fund growth without raising capital."
+  },
+  {
+    "ticker": "SBIN",
+    "title": "State Bank of India FY25 Annual Report Extract",
+    "doc_type": "annual_report",
+    "source": "synthetic/sbin_fy25_annual_report.txt",
+    "full_text": "State Bank of India\n\nAnnual Report 2024-25 Extract\n\nChairman's Message\n\nThe chairman highlighted the bank's digital platform, which now handles the majority of retail transactions, and the expansion of branches in semi-urban and rural areas.\n\nDividend\n\nThe board declared a dividend of 15 rupees 90 paise per equity share for the financial year 2024-25. The record date for the dividend was fixed as 16 May 2025.\n\nRisk Management\n\nThe report identifies interest rate risk on the bond portfolio and concentration risk in large corporate exposures as key risks. The bank states that it runs quarterly stress tests on its investment book.\n\nSustainability\n\nThe bank committed to becoming net zero by 2055 and reported growth in its green finance portfolio."
+  },
+  {
+    "ticker": "BHARTIARTL",
+    "title": "Bharti Airtel AGM Notice FY25",
+    "doc_type": "agm_notice",
+    "source": "synthetic/bhartiartl_fy25_agm_notice.txt",
+    "full_text": "Bharti Airtel Limited\n\nNotice of the 30th Annual General Meeting\n\nThe Annual General Meeting will be held on 18 July 2025 through video conferencing.\n\nOrdinary Business\n\nTo approve a final dividend of 16 rupees per fully paid-up equity share for the financial year 2024-25. The record date for the final dividend is 11 July 2025.\n\nSpecial Business\n\nTo approve the reappointment of the managing director for a further term of five years, and to approve the remuneration of the cost auditors."
+  },
+  {
+    "ticker": "TATAMOTORS",
+    "title": "Tata Motors Q4 FY25 Earnings Concall Transcript",
+    "doc_type": "concall_transcript",
+    "source": "synthetic/tatamotors_q4fy25_concall.txt",
+    "full_text": "Tata Motors Limited\n\nQ4 FY25 Earnings Conference Call\n\nJaguar Land Rover\n\nManagement said Jaguar Land Rover delivered an EBIT margin of 10.7% for the quarter, helped by a richer mix of Range Rover and Defender models. It cautioned that tariffs on exports to the United States create uncertainty for FY26.\n\nCommercial Vehicles\n\nThe commercial vehicle business reported steady volumes, with management pointing to infrastructure spending as the main demand driver.\n\nDemerger\n\nThe company reiterated that the demerger into separate commercial vehicle and passenger vehicle listed companies is on track, and said each business would be able to pursue its own strategy and capital allocation.\n\nElectric Vehicles\n\nElectric vehicles were about 12% of passenger vehicle volumes. Management said new launches would focus on affordability and charging partnerships."
   }
 ]

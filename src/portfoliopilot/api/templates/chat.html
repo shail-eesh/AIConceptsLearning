@@ -1,131 +1,123 @@
 <!DOCTYPE html>
 <!--
-  PortfolioPilot chat UI (F2).
-  Deliberately thin: server-rendered page + a little vanilla JS using EventSource for SSE.
-  It streams the assistant's *reasoning* — each tool call shows up as a chip as it happens
-  (the seed of the Phase-4 reasoning-trace panel), then the final answer. "Frontend is not
-  the point" (master spec), so no build step, no framework.
+  PortfolioPilot teaching UI.
+  Three panels: (1) your data + guided scenarios, (2) chat, (3) "behind the scenes": an
+  animated flow diagram plus readable step logs, driven by the `step` events the turn
+  orchestrator streams over SSE (EventSource). No build step, no framework: plain HTML/CSS/JS
+  in /static so every line is readable by a learner.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PortfolioPilot</title>
-  <style>
-    :root { --bg:#0f172a; --panel:#1e293b; --user:#2563eb; --bot:#334155; --muted:#94a3b8; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:#e2e8f0; }
-    header { padding: 14px 18px; background:var(--panel); font-weight:600; display:flex; justify-content:space-between; align-items:center; }
-    header .meta { font-size:12px; color:var(--muted); font-weight:400; }
-    #log { max-width: 760px; margin: 0 auto; padding: 18px; display:flex; flex-direction:column; gap:10px; }
-    .msg { padding:10px 14px; border-radius:12px; max-width:80%; white-space:pre-wrap; line-height:1.4; }
-    .user { background:var(--user); align-self:flex-end; }
-    .bot { background:var(--bot); align-self:flex-start; }
-    .tool { align-self:flex-start; font-size:12px; color:var(--muted); font-family:monospace;
-            background:#0b1220; border:1px solid #243244; padding:4px 8px; border-radius:8px; }
-    .tool.err { color:#fca5a5; border-color:#7f1d1d; }
-    .trace { align-self:flex-start; font-size:11px; color:#64748b; font-family:monospace; }
-    form { position:sticky; bottom:0; max-width:760px; margin:0 auto; display:flex; gap:8px;
-           padding:12px 18px; background:var(--bg); }
-    input { flex:1; padding:10px 12px; border-radius:10px; border:1px solid #334155;
-            background:var(--panel); color:#e2e8f0; }
-    button { padding:10px 16px; border:0; border-radius:10px; background:var(--user); color:#fff; cursor:pointer; }
-    button.reset { background:#475569; }
-  </style>
+  <title>PortfolioPilot — see how AI works in a financial app</title>
+  <link rel="stylesheet" href="/static/app.css?v=8" />
 </head>
 <body>
-  <header>
-    <span>📈 PortfolioPilot <span class="meta">— demo · synthetic data · not investment advice</span></span>
-    <button class="reset" onclick="resetChat()">Reset</button>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">📈</span>
+      <div>
+        <div class="name">PortfolioPilot</div>
+        <div class="tag">A teaching app: ask a question, then watch every AI step behind the answer</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="mode" class="mode" title="">…</span>
+      <button class="ghost" id="tour-btn" type="button">How this works</button>
+      <button class="ghost" id="reset-btn" type="button" title="Clear the conversation and cache">Reset</button>
+    </div>
   </header>
 
-  <div id="log">
-    <div class="bot msg">Hi! Ask me things like <em>"What's my P&amp;L, worst performer first?"</em> or <em>"What's the price of TCS?"</em></div>
+  <main class="layout">
+    <!-- 1. Left: what you can ask + what data exists -->
+    <aside class="panel left" aria-label="Scenarios and your data">
+      <section>
+        <h2>1 · Try a scenario</h2>
+        <p class="hint">Each question shows off one AI technique. Click it, then watch the right-hand panel.</p>
+        <div id="feature-filter" class="chips" role="group" aria-label="Filter by technique"></div>
+        <div id="scenarios" class="scenarios"></div>
+      </section>
+      <section>
+        <h2>Your data</h2>
+        <p class="hint">Everything here is synthetic. This is what the AI can read.</p>
+        <details open><summary id="sum-portfolio">Portfolio</summary><div id="data-portfolio"></div></details>
+        <details><summary id="sum-watchlist">Watchlist</summary><div id="data-watchlist"></div></details>
+        <details><summary id="sum-docs">Documents (for RAG)</summary><div id="data-docs"></div></details>
+        <details><summary id="sum-facts">Knowledge-base facts</summary><div id="data-facts"></div></details>
+        <details><summary id="sum-tools">Tools the AI can call</summary><div id="data-tools"></div></details>
+      </section>
+    </aside>
+
+    <!-- 2. Middle: the conversation -->
+    <section class="panel chat" aria-label="Chat">
+      <h2>2 · Chat</h2>
+      <div id="log" class="log" aria-live="polite">
+        <div class="msg bot intro">
+          Hi! I answer questions about a <b>synthetic</b> Indian stock portfolio, company filings and news.
+          Pick a scenario on the left or type your own question. Nothing here is investment advice.
+        </div>
+      </div>
+      <form id="ask" class="ask">
+        <input id="input" autocomplete="off" placeholder="Ask about your portfolio, a filing or the news…" />
+        <button type="button" id="mic" class="ghost" title="Speak your question">🎤</button>
+        <button type="submit" class="primary">Ask</button>
+      </form>
+      <label class="speak"><input type="checkbox" id="speak" /> Read answers aloud</label>
+    </section>
+
+    <!-- 3. Right: behind the scenes -->
+    <section class="panel trace" aria-label="Behind the scenes">
+      <div class="trace-head">
+        <h2>3 · Behind the scenes</h2>
+        <div class="speed" role="group" aria-label="Animation speed">
+          <span>Speed</span>
+          <button type="button" data-speed="1100">Slow</button>
+          <button type="button" data-speed="450" class="on">Normal</button>
+          <button type="button" data-speed="0">Instant</button>
+          <button type="button" id="replay" class="ghost" title="Replay the last answer's steps">↻ Replay</button>
+        </div>
+      </div>
+      <div id="flow" class="flow" aria-label="Pipeline flow diagram"></div>
+      <div class="legend">
+        <span><i class="dot running"></i>running</span>
+        <span><i class="dot done"></i>done</span>
+        <span><i class="dot hit"></i>cache hit</span>
+        <span><i class="dot blocked"></i>blocked</span>
+        <span><i class="dot skipped"></i>skipped</span>
+      </div>
+      <div id="route-banner" class="route-banner">Ask a question to see which path it takes.</div>
+      <ol id="steps" class="steps"></ol>
+    </section>
+  </main>
+
+  <!-- Concept explainer drawer -->
+  <div id="drawer" class="drawer" hidden>
+    <div class="drawer-card" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head">
+        <h3 id="drawer-title">Concept</h3>
+        <button type="button" class="ghost" id="drawer-close">Close</button>
+      </div>
+      <p id="drawer-summary" class="drawer-summary"></p>
+      <div id="drawer-body" class="md"></div>
+    </div>
   </div>
 
-  <form onsubmit="return send(event)">
-    <input id="input" autocomplete="off" placeholder="Ask about your portfolio…" autofocus />
-    <button type="button" id="mic" onclick="startVoice()" title="Speak">🎤</button>
-    <button type="submit">Send</button>
-    <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#94a3b8;">
-      <input type="checkbox" id="speak" /> speak replies
-    </label>
-  </form>
+  <!-- First-visit tour -->
+  <div id="tour" class="drawer" hidden>
+    <div class="drawer-card tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <h3 id="tour-title">How this app teaches</h3>
+      <ol class="tour-steps">
+        <li><b>Pick a scenario</b> on the left. Each one demonstrates a single technique: tool calling, RAG, a knowledge base, MCP, an agent loop, guardrails or caching.</li>
+        <li><b>Read the answer</b> in the middle. Under it you'll see which path was used, how many LLM calls it took and what it cost.</li>
+        <li><b>Watch the right panel.</b> The diagram lights up each stage as it runs, and the log below explains every step in plain words: which system was touched and why.</li>
+        <li><b>Click any blue concept tag</b> to read how that technique works and where it lives in the code.</li>
+      </ol>
+      <p id="tour-mode" class="hint"></p>
+      <button type="button" class="primary" id="tour-close">Start with a scenario</button>
+    </div>
+  </div>
 
-  <script>
-    // A per-browser session id so multi-turn memory works without login (Phase 1 demo).
-    let sid = localStorage.getItem("pp_sid");
-    if (!sid) { sid = crypto.randomUUID(); localStorage.setItem("pp_sid", sid); }
-
-    const log = document.getElementById("log");
-    const input = document.getElementById("input");
-
-    function bubble(cls, text) {
-      const el = document.createElement("div");
-      el.className = "msg " + cls;
-      el.textContent = text;
-      log.appendChild(el);
-      window.scrollTo(0, document.body.scrollHeight);
-      return el;
-    }
-
-    function send(ev) {
-      ev.preventDefault();
-      const msg = input.value.trim();
-      if (!msg) return false;
-      bubble("user", msg);
-      input.value = "";
-
-      // EventSource = SSE client. One-way stream of reasoning events, then the answer.
-      const url = `/chat/stream?session=${encodeURIComponent(sid)}&message=${encodeURIComponent(msg)}`;
-      const es = new EventSource(url);
-      let meta = {}, nTools = 0;  // reasoning-trace state for this turn
-
-      es.addEventListener("meta", (e) => { meta = JSON.parse(e.data); });
-      es.addEventListener("tool", (e) => {
-        const d = JSON.parse(e.data);
-        nTools++;
-        const chip = bubble("tool", `🔧 ${d.name}(${JSON.stringify(d.arguments)})${d.error ? " ⚠ " + d.error : ""}`);
-        if (d.error) chip.classList.add("err");
-      });
-      es.addEventListener("final", (e) => {
-        const d = JSON.parse(e.data);
-        const text = d.text || "(no answer)";
-        bubble("bot", text);
-        // Reasoning-trace footer: model, prompt version, tools used, cost, stop reason.
-        const cost = d.cost_usd ? `$${Number(d.cost_usd).toFixed(4)}` : "$0";
-        bubble("trace", `↳ ${meta.model || "?"} · ${meta.prompt || "?"} · ${nTools} tool(s) · ${cost} · ${d.stopped_reason || "completed"}`);
-        // Voice out (F7): read the reply aloud if enabled.
-        if (document.getElementById("speak").checked && window.speechSynthesis) {
-          window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-        }
-      });
-      es.addEventListener("done", () => es.close());
-      es.onerror = () => es.close();
-      return false;
-    }
-
-    function resetChat() {
-      localStorage.removeItem("pp_sid");
-      location.reload();
-    }
-
-    // Voice in (F7): Web Speech API speech-to-text. Free, browser-native; the Whisper API
-    // is the documented upgrade for accents/quality. Fills the input and sends.
-    function startVoice() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { alert("Speech recognition isn't supported in this browser."); return; }
-      const rec = new SR();
-      rec.lang = "en-IN";
-      rec.interimResults = false;
-      document.getElementById("mic").textContent = "🔴";
-      rec.onresult = (ev) => {
-        input.value = ev.results[0][0].transcript;
-        send(new Event("submit"));
-      };
-      rec.onend = () => { document.getElementById("mic").textContent = "🎤"; };
-      rec.start();
-    }
-  </script>
+  <script src="/static/app.js?v=8"></script>
 </body>
 </html>

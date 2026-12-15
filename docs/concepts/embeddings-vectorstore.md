@@ -13,7 +13,7 @@ approximate nearest-neighbour search — one database for relational data *and* 
 - Grep marker: `# CONCEPT: embeddings`.
 
 ## How it works here
-The `Embedder` port has `dimension` + batch `embed`. Gemini's `text-embedding-004` returns
+The `Embedder` port has `dimension` + batch `embed`. Gemini's `gemini-embedding-001` (asked for 768 dims) returns
 768-dim vectors (Anthropic has no embeddings API — a point in Gemini's favour here); the fake
 uses bag-of-words hashing into the *same* 768 dims so tests hit the identical schema. We
 L2-normalize, so cosine similarity is a dot product. The `chunks.embedding` column is

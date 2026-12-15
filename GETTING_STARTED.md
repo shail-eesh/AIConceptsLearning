@@ -63,7 +63,7 @@ That script does everything, in order, and tells you which step it's on:
 3. Starts Postgres + Redis in Docker
 4. Installs Python 3.12 and every dependency into a local `.venv`
 5. Creates the database tables and loads a synthetic demo portfolio (12 Indian stocks)
-6. Loads sample company documents for Q&A (only if you've added an API key — see Step 5)
+6. Loads sample company filings for Q&A (chunked, embedded and indexed) plus a small fact table
 
 …and then starts the app. When you see `Uvicorn running on http://127.0.0.1:8000`, it's up.
 
@@ -73,15 +73,26 @@ It's safe to run again at any time. To stop the app press **Ctrl+C**.
 
 ## Step 4 — Try it (no API key needed)
 
-| Open this | What you'll see |
-|---|---|
-| http://localhost:8000/docs | Interactive API explorer — click an endpoint → **Try it out** → **Execute** |
-| `GET /v1/holdings` | The 12 synthetic holdings |
-| `GET /v1/pnl` | Profit & loss per stock, computed by plain code (the AI never does maths) |
-| `GET /v1/watchlists` | The demo watchlist |
-| http://localhost:8000/health | `{"status":"ok"}` |
+Open **http://localhost:8000/**. It's a teaching app with three columns:
 
-You don't need to log in — the app automatically uses a demo sandbox user.
+1. **Try a scenario** (left): each question demonstrates one AI technique (tool calling,
+   knowledge-base lookup, RAG over filings, MCP tools, an agent loop, guardrails, the
+   semantic cache). Below them you can browse the data behind the app: the portfolio, the
+   watchlist, the ingested documents, the fact table and the tools.
+2. **Chat** (middle): the answer, with which path it took, how many LLM calls and the cost.
+3. **Behind the scenes** (right): a flow diagram lights up each stage as it runs, and a log
+   explains every step in plain words (which system was touched and why). Open a step to
+   see its data, e.g. the keyword vs vector vs fused rankings for RAG. Click any blue
+   concept tag to read how that technique works and where it lives in the code.
+
+Without an API key the app runs in **offline mode**: each step that would call an LLM is
+replaced by a clearly labelled stand-in (keyword router, templates, quoted passages
+instead of a written answer). Everything else (Postgres, vector search, the reranker, MCP,
+the cache) runs for real.
+
+Prefer raw APIs? http://localhost:8000/docs has an interactive API explorer
+(`GET /v1/holdings`, `GET /v1/pnl`, `GET /v1/watchlists`). You don't need to log in: the
+app uses a demo sandbox user.
 
 Run the test suite (all offline, ~1 minute):
 ```bash
@@ -90,28 +101,24 @@ uv run pytest
 
 ---
 
-## Step 5 — Turn on the AI features (free Gemini key)
+## Step 5 — Turn on the LLM steps (free Gemini key)
 
-The **chat assistant** (http://localhost:8000/), **voice**, and **document Q&A**
-(`GET /v1/ask?q=...`) need a large language model. The project uses Google Gemini's
-**free tier**:
+With a key, the stand-ins are replaced by real model calls: a small model routes
+questions, a large model writes answers from tool results and cited passages, and
+ingestion adds LLM fact extraction and contextual retrieval. The trace panel then also
+shows each LLM call's model, tokens and cost.
 
 1. Go to https://aistudio.google.com → **Get API key** → create a key.
 2. Open the `.env` file in the project folder and paste it after the `=`:
    ```
    GOOGLE_API_KEY=your-key-here
    ```
-3. Stop the app (Ctrl+C) and run the setup script again. This time step 6 loads the
-   sample documents, and the app restarts with AI enabled.
+3. Stop the app (Ctrl+C) and run the setup script again. Ingestion re-runs with the LLM
+   steps, and the app restarts in live mode (the header badge says so).
 
-Now try in the chat page:
-- *"What's my P&L, worst performer first?"* — watch the tool-call chip appear, then the answer
-- *"and the best one?"* — follow-up memory
-- *"Should I buy more TCS?"* — politely refuses (no investment advice, by design)
-- The 🎤 button for voice (Chrome/Edge)
-
-And document Q&A with citations:
-http://localhost:8000/v1/ask?q=What%20did%20TCS%20say%20at%20its%20AGM
+Then re-run the same scenarios and compare the trace with the offline one. Also try a
+follow-up such as *"and the best one?"* (conversation memory) and the 🎤 button for voice
+(Chrome/Edge).
 
 > Never commit your `.env` — it's already in `.gitignore`.
 

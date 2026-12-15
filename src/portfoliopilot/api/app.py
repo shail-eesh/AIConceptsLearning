@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from portfoliopilot.adapters.db.engine import create_engine, create_session_factory
 from portfoliopilot.adapters.observability.tracing import (
@@ -62,6 +64,9 @@ def create_app() -> FastAPI:
     app.include_router(pnl.router)
     app.include_router(ask.router)
     app.include_router(agent_admin.router)
+    # The teaching UI's JS/CSS (plain files, no build step).
+    static_dir = Path(__file__).resolve().parent / "static"
+    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
     # Auto-span every HTTP request (ADR-005). Safe no-op export when no collector is set.
     instrument_fastapi(app)

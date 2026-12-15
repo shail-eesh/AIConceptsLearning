@@ -23,6 +23,7 @@ from mcp.server.fastmcp import FastMCP
 
 # Synthetic headlines keyed by NSE ticker. Replace with an RSS adapter for real data.
 _HEADLINES: dict[str, list[dict[str, Any]]] = {
+    # Holdings
     "RELIANCE": [
         {"title": "Reliance Q1 net profit rises 12% YoY", "url": "https://example.com/ril-q1"},
         {
@@ -39,6 +40,47 @@ _HEADLINES: dict[str, list[dict[str, Any]]] = {
     ],
     "INFY": [
         {"title": "Infosys revises FY26 revenue guidance", "url": "https://example.com/infy-guid"},
+    ],
+    "HDFCBANK": [
+        {"title": "HDFC Bank deposit growth outpaces loans", "url": "https://example.com/hdfc-dep"},
+    ],
+    "ICICIBANK": [
+        {"title": "ICICI Bank expands rural branch network", "url": "https://example.com/icici-rural"},
+    ],
+    "SBIN": [
+        {"title": "SBI sets record date for dividend", "url": "https://example.com/sbi-div"},
+    ],
+    "ITC": [
+        {"title": "ITC hotels demerger completes listing", "url": "https://example.com/itc-hotels"},
+    ],
+    "LT": [
+        {"title": "L&T bags order for metro rail project", "url": "https://example.com/lt-metro"},
+    ],
+    "BHARTIARTL": [
+        {"title": "Airtel adds 5G subscribers in Q4", "url": "https://example.com/airtel-5g"},
+    ],
+    "HINDUNILVR": [
+        {"title": "HUL flags rural demand recovery", "url": "https://example.com/hul-rural"},
+    ],
+    "TATAMOTORS": [
+        {"title": "Tata Motors demerger on track", "url": "https://example.com/tm-demerger"},
+        {"title": "JLR flags US tariff uncertainty", "url": "https://example.com/jlr-tariff"},
+    ],
+    # Watchlist
+    "ADANIENT": [
+        {"title": "Adani Enterprises plans airport IPO", "url": "https://example.com/adani-air"},
+    ],
+    "WIPRO": [
+        {"title": "Wipro announces new CEO strategy", "url": "https://example.com/wipro-ceo"},
+    ],
+    "MARUTI": [
+        {"title": "Maruti Suzuki monthly sales rise 6%", "url": "https://example.com/maruti-sales"},
+    ],
+    "SUNPHARMA": [
+        {"title": "Sun Pharma gets US FDA nod for drug", "url": "https://example.com/sun-fda"},
+    ],
+    "ASIANPAINT": [
+        {"title": "Asian Paints faces new competition", "url": "https://example.com/ap-comp"},
     ],
 }
 

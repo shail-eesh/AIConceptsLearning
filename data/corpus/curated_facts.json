@@ -1,0 +1,110 @@
+[
+  {
+    "ticker": "RELIANCE",
+    "kind": "agm_date",
+    "attributes": {
+      "agm_date": "2025-08-14",
+      "meeting": "48th AGM"
+    },
+    "effective_date": "2025-08-14",
+    "source": "synthetic/reliance_fy25_agm.txt"
+  },
+  {
+    "ticker": "RELIANCE",
+    "kind": "dividend",
+    "attributes": {
+      "dividend_per_share": "8.00",
+      "currency": "INR",
+      "type": "final",
+      "fiscal_year": "2024-25"
+    },
+    "effective_date": "2025-08-14",
+    "source": "synthetic/reliance_fy25_agm.txt"
+  },
+  {
+    "ticker": "TCS",
+    "kind": "agm_date",
+    "attributes": {
+      "agm_date": "2025-06-20",
+      "time": "15:30"
+    },
+    "effective_date": "2025-06-20",
+    "source": "synthetic/tcs_fy25_agm_notice.txt"
+  },
+  {
+    "ticker": "TCS",
+    "kind": "record_date",
+    "attributes": {
+      "record_date": "2025-05-30",
+      "purpose": "final dividend"
+    },
+    "effective_date": "2025-05-30",
+    "source": "synthetic/tcs_fy25_agm_notice.txt"
+  },
+  {
+    "ticker": "ITC",
+    "kind": "dividend",
+    "attributes": {
+      "dividend_per_share": "7.50",
+      "currency": "INR",
+      "type": "final",
+      "fiscal_year": "2024-25"
+    },
+    "effective_date": null,
+    "source": "synthetic/itc_fy25_annual.txt"
+  },
+  {
+    "ticker": "SBIN",
+    "kind": "dividend",
+    "attributes": {
+      "dividend_per_share": "15.90",
+      "currency": "INR",
+      "fiscal_year": "2024-25"
+    },
+    "effective_date": "2025-05-16",
+    "source": "synthetic/sbin_fy25_annual_report.txt"
+  },
+  {
+    "ticker": "SBIN",
+    "kind": "record_date",
+    "attributes": {
+      "record_date": "2025-05-16",
+      "purpose": "dividend"
+    },
+    "effective_date": "2025-05-16",
+    "source": "synthetic/sbin_fy25_annual_report.txt"
+  },
+  {
+    "ticker": "BHARTIARTL",
+    "kind": "agm_date",
+    "attributes": {
+      "agm_date": "2025-07-18",
+      "meeting": "30th AGM",
+      "mode": "video conference"
+    },
+    "effective_date": "2025-07-18",
+    "source": "synthetic/bhartiartl_fy25_agm_notice.txt"
+  },
+  {
+    "ticker": "BHARTIARTL",
+    "kind": "dividend",
+    "attributes": {
+      "dividend_per_share": "16.00",
+      "currency": "INR",
+      "type": "final",
+      "fiscal_year": "2024-25"
+    },
+    "effective_date": "2025-07-11",
+    "source": "synthetic/bhartiartl_fy25_agm_notice.txt"
+  },
+  {
+    "ticker": "BHARTIARTL",
+    "kind": "record_date",
+    "attributes": {
+      "record_date": "2025-07-11",
+      "purpose": "final dividend"
+    },
+    "effective_date": "2025-07-11",
+    "source": "synthetic/bhartiartl_fy25_agm_notice.txt"
+  }
+]
